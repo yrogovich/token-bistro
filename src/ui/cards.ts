@@ -1,0 +1,64 @@
+import { marked } from 'marked';
+
+/**
+ * Cards are Markdown files with YAML-ish front matter under /content/cards.
+ * Front matter keys: title, icon, reality (the "in reality" line).
+ */
+const files = import.meta.glob('@content/cards/*.md', { eager: true, query: '?raw', import: 'default' }) as Record<
+  string,
+  string
+>;
+
+export interface Card {
+  id: string;
+  title: string;
+  icon: string;
+  reality: string;
+  bodyHtml: string;
+}
+
+const cards = new Map<string, Card>();
+for (const [path, raw] of Object.entries(files)) {
+  const id = path.split('/').pop()!.replace(/\.md$/, '');
+  cards.set(id, parseCard(id, raw));
+}
+
+export function parseCard(id: string, raw: string): Card {
+  const m = raw.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+  const meta: Record<string, string> = {};
+  let body = raw;
+  if (m) {
+    for (const line of m[1]!.split('\n')) {
+      const i = line.indexOf(':');
+      if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+    }
+    body = m[2] ?? '';
+  }
+  return {
+    id,
+    title: meta.title ?? id,
+    icon: meta.icon ?? '',
+    reality: meta.reality ?? '',
+    bodyHtml: marked.parse(body, { async: false }) as string,
+  };
+}
+
+export function getCard(id: string): Card | undefined {
+  return cards.get(id);
+}
+
+export function renderCard(id: string): HTMLElement {
+  const card = getCard(id);
+  const wrap = document.createElement('div');
+  if (!card) {
+    wrap.textContent = `Карточка «${id}» не найдена`;
+    return wrap;
+  }
+  wrap.innerHTML = `
+    <div class="card-icon">${card.icon}</div>
+    <h2>${card.title}</h2>
+    <div class="card-body">${card.bodyHtml}</div>
+    <p class="card-reality"><strong>В реальности:</strong> ${card.reality}</p>
+  `;
+  return wrap;
+}

@@ -1,0 +1,47 @@
+{
+  "id": "level-1",
+  "title": "Заказ и стол",
+  "grid": { "cols": 32, "rows": 20, "cell": 40 },
+  "table": {
+    "capacity": 8,
+    "warnAt": 6,
+    "warnSlowdown": 0.2,
+    "fullSlowdown": 0.4
+  },
+  "timer": {
+    "enabled": true,
+    "defaultPatienceSec": 90,
+    "failAtUnhappy": 3
+  },
+  "economy": {
+    "orderReward": 12,
+    "maxTip": 8,
+    "latePenalty": 5,
+    "startingWallet": 0
+  },
+  "stations": [
+    { "id": "window", "kind": "window", "rect": { "x": 14, "y": 2, "w": 7, "h": 1 } },
+    { "id": "pantry", "kind": "pantry", "rect": { "x": 1, "y": 9, "w": 7, "h": 9 },
+      "items": ["tomato", "onion", "carrot", "cheese", "potato", "lettuce"] },
+    { "id": "table", "kind": "table", "rect": { "x": 12, "y": 9, "w": 11, "h": 4 } },
+    { "id": "stove", "kind": "stove", "rect": { "x": 25, "y": 5, "w": 6, "h": 3 }, "burners": 2, "cookSec": 10 },
+    { "id": "trash", "kind": "trash", "rect": { "x": 27, "y": 14, "w": 1, "h": 1 } },
+    { "id": "upgrade-slot", "kind": "upgrade-slot", "rect": { "x": 8, "y": 16, "w": 3, "h": 3 } },
+    { "id": "back-room", "kind": "back-room", "rect": { "x": 30, "y": 2, "w": 1, "h": 1 }, "locked": true }
+  ],
+  "recipes": {
+    "tomato-salad": { "steps": ["tomato", "chop", "plate"], "chopSec": 2 },
+    "tomato-soup": { "steps": ["tomato", "chop", "cook", "plate"], "chopSec": 2, "cookSec": 10 }
+  },
+  "orders": [
+    { "tick": 1, "customer": "grandma", "dish": "tomato-salad", "note": "без лука", "vague": false, "patienceSec": 90 },
+    { "tick": 2, "customer": "kid", "dish": "tomato-soup", "vague": false, "patienceSec": 90 },
+    { "tick": 3, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.5, "patienceSec": 90 },
+    { "tick": 4, "customer": "grandma", "dish": "tomato-salad", "vague": false, "patienceSec": 90 },
+    { "tick": 5, "customer": "kid", "dish": "tomato-soup", "vague": false, "patienceSec": 60 }
+  ],
+  "shop": [
+    { "id": "broom", "card": "clear", "price": 40 },
+    { "id": "note", "card": "compact", "price": 60 }
+  ]
+}
