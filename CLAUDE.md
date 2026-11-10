@@ -34,10 +34,21 @@ Phaser 4 + TypeScript + Vite. Vitest for tests. Zod for data validation. `marked
 ## Architecture rules
 
 - `src/rules/` — **pure game rules**, no Phaser imports, fully unit-tested (`tests/`). Table capacity, speed penalties, patience, economy, `/clear` vs `/compact` behavior all live here. Scenes call these functions; they never reimplement them.
+  - `table.ts` the context window · `kitchen.ts` what E does at each station · `orders.ts` tickets at the window (read → scroll on the table, vague → clarify or gamble, serve only what the chef still remembers) · `patience.ts`, `economy.ts` for step 3.
 - `src/game/` — Phaser scenes and rendering only.
 - `src/ui/` — DOM overlay above the canvas: pause menu, shop, encyclopedia, revelation cards. Text UI goes here, not into Phaser text objects.
 - `src/content/` — loading and validating JSON/Markdown content.
-- Grid: 32×20 cells of 40 px (1280×800). Chef carries one item at a time. WASD to move, E to act, Esc for menu/pause.
+- `src/ui/hud.ts` — in-game HUD (labels, table meter, coins, unhappy counter, chef's speech bubble) in DOM above the canvas.
+- Stage is a fixed 1280×800; `#stage` is scaled as a whole in CSS so canvas and DOM stay aligned. All level geometry is in stage pixels measured against the background art: station `rect` = footprint on the floor, a character's position = its feet point.
+- Chef carries one item at a time. WASD to move, E to act, Esc for menu/pause. `?debug` in the URL draws footprints and spots over the art.
+
+## Art
+
+The look is defined on the design canvas "Уровень 1 — Заказ и стол" (kitchen, chef states, items, customers, sous-chefs, shop). Never substitute placeholder shapes or emoji for art that exists there.
+
+- Copies of the artboards: `assets-src/design/*.dc.html` (pixel SVG). `npm run sprites` renders them to `public/assets/` (background without moving parts, window frame layer, chef sheet 8 states × 4 frames at 144×126, customer sheets 4 states × 4 frames at 84×108, item PNGs). The script header explains setup.
+- Palette, fonts (Pixelify Sans for text, Press Start 2P for numbers and keys) and panel styles are in `src/ui/stage.css`, taken from the canvas.
+- Art scale: scene art is 3× (1 art px = 3 screen px), table items 2× of 24×30, products 6× of 8×8. Keep integer scales.
 
 ## Commands
 
@@ -46,7 +57,7 @@ npm run dev        # Vite dev server
 npm test           # Vitest (rules + content schema)
 npm run typecheck  # tsc --noEmit
 npm run build      # typecheck + production build to dist/
-npm run sprites    # SVG frames in assets-src/ -> PNG sheets in public/assets/
+npm run sprites    # design artboards in assets-src/design/ -> PNGs in public/assets/
 ```
 
 ## When changing things

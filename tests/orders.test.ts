@@ -1,0 +1,150 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { LevelSchema } from '@/content/schema';
+import { toOrderDefs } from '@/content/orders';
+import { createKitchen, finishChop, tableOf, tickKitchen, usePantry, useStove, useTable, type KitchenConfig, type KitchenState } from '@/rules/kitchen';
+import { currentOrder, expectedDish, isShiftOver, remembers, startShift, unhappyCount, useOrderWindow, type ShiftState } from '@/rules/orders';
+import { clear, status, used } from '@/rules/table';
+
+const level = LevelSchema.parse(JSON.parse(readFileSync('content/levels/level-1.json', 'utf8')));
+const cfg: KitchenConfig = { table: level.table, burners: 2, recipes: level.recipes, defaultChopSec: 2, defaultCookSec: 10 };
+
+interface Game {
+  k: KitchenState;
+  s: ShiftState;
+}
+
+const start = (): Game => ({ k: createKitchen(cfg), s: startShift(toOrderDefs(level)) });
+const at = (g: Game, roll = 0): Game & { event: ReturnType<typeof useOrderWindow>['event'] } => {
+  const r = useOrderWindow(g.k, g.s, roll);
+  return { k: r.kitchen, s: r.shift, event: r.event };
+};
+const freeCell = (k: KitchenState) => k.cells.findIndex((c) => c === null);
+
+/** The way a player cooks: tomato onto the table, chop, take (a leftover stays), then plate or boil. */
+function cook(k: KitchenState, dish: 'tomato-salad' | 'tomato-soup'): KitchenState {
+  const slot = freeCell(k);
+  let s = useTable(usePantry(k, 'tomato').state, cfg, slot).state;
+  s = finishChop(s, slot);
+  s = useTable(s, cfg, slot).state;
+  if (dish === 'tomato-salad') return useTable(s, cfg, slot).state;
+  s = tickKitchen(useStove(s, cfg, 0).state, 10);
+  return useStove(s, cfg, 0).state;
+}
+
+describe('orders at the window', () => {
+  it('reading the ticket puts a scroll on the table', () => {
+    const g = at(start());
+    expect(g.event.type).toBe('ticket-read');
+    expect(used(tableOf(g.k))).toBe(1);
+    expect(remembers(g.k, currentOrder(g.s)!)).toBe(true);
+    // nothing more to read on a clear ticket
+    expect(at(g).event.type).toBe('none');
+  });
+
+  it('a dish cannot be served for a ticket the chef has not read', () => {
+    const g = start();
+    const r = at({ k: cook(g.k, 'tomato-salad'), s: g.s });
+    expect(r.event.type).toBe('forgot');
+    expect(r.k.hand).toEqual({ kind: 'dish', ref: 'tomato-salad' });
+  });
+
+  it('the wrong dish is refused and stays in hand', () => {
+    const g = at(start());
+    const r = at({ k: cook(g.k, 'tomato-soup'), s: g.s });
+    expect(r.event).toEqual({ type: 'wrong-dish', expected: 'tomato-salad' });
+    expect(r.k.hand?.ref).toBe('tomato-soup');
+    expect(r.s.current).toBe(0);
+  });
+
+  it('serving closes the order; its ticket stays on the table as stale context', () => {
+    const g = at(start());
+    const r = at({ k: cook(g.k, 'tomato-salad'), s: g.s });
+    expect(r.event.type).toBe('served');
+    expect(r.s.current).toBe(1);
+    expect(r.k.cells.filter(Boolean)).toEqual([
+      { kind: 'leftover', ref: 'scroll' },
+      { kind: 'leftover', ref: 'tomato' },
+    ]);
+  });
+
+  it('sweeping the table makes the chef forget the order until he reads it again', () => {
+    let g: Game = at(start());
+    expect(clear(tableOf(g.k)).slots).toHaveLength(0);
+    g = { k: { ...g.k, cells: g.k.cells.map(() => null) }, s: g.s };
+    expect(remembers(g.k, currentOrder(g.s)!)).toBe(false);
+    expect(at(g).event.type).toBe('ticket-read');
+  });
+
+  it('with a full table the ticket cannot be read', () => {
+    let k = createKitchen(cfg);
+    for (let i = 0; i < 8; i++) k = useTable(usePantry(k, 'onion').state, cfg, i).state;
+    expect(useOrderWindow(k, startShift(toOrderDefs(level)), 0).event.type).toBe('full');
+  });
+});
+
+describe('vague ticket', () => {
+  const toVague = (): Game => {
+    let g: Game = start();
+    for (const dish of ['tomato-salad', 'tomato-soup'] as const) {
+      g = at(g);
+      g = at({ k: cook(g.k, dish), s: g.s });
+    }
+    expect(currentOrder(g.s)?.vague).toBe(true);
+    return at(g); // read it
+  };
+
+  it('asking again clarifies it and costs one cell', () => {
+    const g = toVague();
+    expect(expectedDish(g.s)).toBeNull();
+    const before = used(tableOf(g.k));
+    const asked = at(g);
+    expect(asked.event.type).toBe('clarified');
+    expect(used(tableOf(asked.k))).toBe(before + 1);
+    expect(expectedDish(asked.s)).toBe('tomato-salad');
+  });
+
+  it('served blind it is a coin toss, and the customer leaves a remark on the table either way', () => {
+    const g = toVague();
+    const dish = cook(g.k, 'tomato-soup');
+    const lucky = at({ k: dish, s: g.s }, 0.2);
+    const unlucky = at({ k: dish, s: g.s }, 0.8);
+    expect(lucky.event.type).toBe('served');
+    expect(unlucky.event.type).toBe('rejected');
+    expect(unhappyCount(lucky.s)).toBe(0);
+    expect(unhappyCount(unlucky.s)).toBe(1);
+    expect(used(tableOf(lucky.k))).toBe(used(tableOf(unlucky.k)));
+  });
+});
+
+describe('level 1 scenario: the table fills up by the fourth order', () => {
+  for (const path of ['asks to clarify', 'serves blind'] as const) {
+    it(`when the player ${path}`, () => {
+      let g: Game = start();
+      const counts: number[] = [];
+
+      // order 1: salad, order 2: soup
+      for (const dish of ['tomato-salad', 'tomato-soup'] as const) {
+        g = at(g);
+        g = at({ k: cook(g.k, dish), s: g.s });
+        counts.push(used(tableOf(g.k)));
+      }
+      expect(counts).toEqual([2, 4]);
+
+      // order 3: the vague one
+      g = at(g);
+      if (path === 'asks to clarify') g = at(g);
+      g = at({ k: cook(g.k, 'tomato-salad'), s: g.s }, 0);
+      expect(used(tableOf(g.k))).toBe(7);
+
+      // order 4: reading the ticket takes the last cell...
+      g = at(g);
+      expect(used(tableOf(g.k))).toBe(8);
+      expect(status(tableOf(g.k), cfg.table)).toBe('full');
+      // ...and the tomato for it has nowhere to go
+      const tomato = usePantry(g.k, 'tomato').state;
+      expect(useTable(tomato, cfg, 0).event).toEqual({ type: 'full' });
+      expect(isShiftOver(g.s)).toBe(false);
+    });
+  }
+});

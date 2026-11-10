@@ -1,0 +1,369 @@
+/* Palette and type from the design canvas ("Уровень 1 — Заказ и стол"). */
+:root {
+  --ink: #120a07;
+  --wall: #2a1a14;
+  --wood: #8b5530;
+  --wood-light: #c8874f;
+  --wood-dark: #4a2416;
+  --cream: #fff6e0;
+  --sand: #f1dfb6;
+  --gold: #f5c86a;
+  --red: #d9442f;
+  --yellow: #f2c230;
+  --green: #7cc35a;
+  --font: 'Pixelify Sans', monospace;
+  --font-pixel: 'Press Start 2P', monospace;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 800px;
+  margin: -400px 0 0 -640px;
+  transform-origin: center;
+  overflow: hidden;
+  background: var(--wall);
+  font-family: var(--font);
+  color: var(--ink);
+}
+
+#game,
+#hud,
+#overlay {
+  position: absolute;
+  inset: 0;
+}
+
+#game canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+#hud {
+  pointer-events: none;
+}
+
+/* ---------- HUD ---------- */
+
+.hud-label {
+  position: absolute;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.hud-label.small {
+  font-size: 12px;
+  background: rgba(18, 10, 7, 0.85);
+}
+
+.hud-level {
+  position: absolute;
+  right: 24px;
+  top: 14px;
+  width: 270px;
+  box-sizing: border-box;
+  background: var(--wood);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 4px 0 var(--wood-light), 0 6px 0 var(--ink);
+  padding: 12px 14px;
+  color: var(--cream);
+}
+
+.hud-level .num {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--gold);
+}
+
+.hud-level .title {
+  font-size: 24px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.hud-level .sub {
+  font-size: 14px;
+  margin-top: 4px;
+  color: var(--sand);
+}
+
+.hud-meter {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ink);
+  padding: 6px 10px;
+  border: 3px solid var(--wood);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--cream);
+}
+
+.hud-meter .segs {
+  display: flex;
+  gap: 3px;
+}
+
+.hud-meter .seg {
+  width: 14px;
+  height: 16px;
+  background: var(--wood-dark);
+}
+
+.hud-meter[data-status='ok'] .seg.on {
+  background: var(--green);
+}
+
+.hud-meter[data-status='warn'] {
+  border-color: var(--yellow);
+}
+
+.hud-meter[data-status='warn'] .seg.on {
+  background: var(--yellow);
+}
+
+.hud-meter[data-status='warn'] .count {
+  color: var(--yellow);
+}
+
+.hud-meter[data-status='full'] {
+  border-color: var(--red);
+}
+
+.hud-meter[data-status='full'] .seg.on {
+  background: var(--red);
+}
+
+.hud-meter[data-status='full'] .count {
+  color: #ff7a63;
+}
+
+.hud-bottom {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 16px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hud-plate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--wood);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 4px 0 var(--wood-light);
+  padding: 8px 16px 8px 10px;
+  color: var(--cream);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.hud-plate .px {
+  font-family: var(--font-pixel);
+}
+
+.hud-coins .px {
+  font-size: 18px;
+}
+
+.hud-unhappy {
+  gap: 12px;
+  padding: 10px 16px;
+}
+
+.hud-unhappy .px {
+  font-size: 12px;
+}
+
+.hud-unhappy .boxes {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-unhappy .box {
+  width: 16px;
+  height: 16px;
+  background: var(--wood-dark);
+  border: 2px solid var(--ink);
+}
+
+.hud-unhappy .box.on {
+  background: var(--red);
+}
+
+.hud-keys {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  color: var(--sand);
+  font-size: 16px;
+}
+
+.hud-keys span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-keys kbd {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  background: var(--cream);
+  color: var(--ink);
+  padding: 6px 8px;
+  border-bottom: 4px solid var(--wood);
+}
+
+.hud-label,
+.hud-meter {
+  transition: opacity 120ms steps(2);
+}
+
+.hud-label.dim,
+.hud-meter.dim {
+  opacity: 0.25;
+}
+
+/* Speech bubble next to the chef */
+.hud-say {
+  position: absolute;
+  width: 240px;
+  box-sizing: border-box;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  box-shadow: 0 6px 0 var(--ink);
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.hud-say::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: 22px;
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+}
+
+.hud-say[hidden] {
+  display: none;
+}
+
+/* Order ticket (the prompt) */
+.hud-ticket {
+  position: absolute;
+  left: 24px;
+  top: 14px;
+  width: 300px;
+  box-sizing: border-box;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.hud-ticket[hidden] {
+  display: none;
+}
+
+.hud-ticket.vague {
+  border-color: var(--red);
+  transform: rotate(-1.5deg);
+}
+
+.hud-ticket .patience {
+  height: 14px;
+  background: var(--ink);
+  padding: 3px;
+  box-sizing: border-box;
+}
+
+.hud-ticket .patience .bar {
+  height: 100%;
+  background: #4fa34a;
+}
+
+.hud-ticket .row {
+  display: flex;
+  gap: 10px;
+  padding: 8px 10px;
+  align-items: center;
+  min-height: 58px;
+}
+
+.hud-ticket .portrait {
+  width: 58px;
+  height: 58px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  background: #bfe6f5;
+  border: 3px solid var(--wood-light);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* head of the first "wait" frame: sheet row 1, art crop 5,-1 18×17 at 3× */
+.hud-ticket .portrait div {
+  width: 54px;
+  height: 51px;
+  background-position: -15px -117px;
+  image-rendering: pixelated;
+}
+
+.hud-ticket .fields {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  row-gap: 2px;
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+.hud-ticket .k {
+  color: var(--wood);
+  font-weight: 700;
+}
+
+.hud-ticket .blank {
+  color: #b0a089;
+}
+
+.hud-ticket .unread {
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--wood-dark);
+}
+
+.hud-ticket .stamp {
+  position: absolute;
+  right: -10px;
+  top: -14px;
+  background: var(--red);
+  color: var(--cream);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  padding: 6px 8px;
+  border: 3px solid var(--ink);
+}

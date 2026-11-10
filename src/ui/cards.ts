@@ -55,7 +55,7 @@ export function renderCard(id: string): HTMLElement {
     return wrap;
   }
   wrap.innerHTML = `
-    <div class="card-icon">${card.icon}</div>
+    <div class="card-icon" aria-hidden="true">${card.icon}</div>
     <h2>${card.title}</h2>
     <div class="card-body">${card.bodyHtml}</div>
     <p class="card-reality"><strong>В реальности:</strong> ${card.reality}</p>

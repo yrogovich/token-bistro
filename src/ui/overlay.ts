@@ -7,6 +7,13 @@ import { renderCard } from './cards';
 class Overlay {
   private root = document.getElementById('overlay') as HTMLDivElement;
 
+  /** A modal screen (end of shift) cannot be dismissed with Esc. */
+  private modal = false;
+
+  isModal(): boolean {
+    return this.modal && this.isOpen();
+  }
+
   isOpen(): boolean {
     return !this.root.hidden;
   }
@@ -14,6 +21,7 @@ class Overlay {
   close(): void {
     this.root.hidden = true;
     this.root.replaceChildren();
+    this.modal = false;
   }
 
   private open(content: HTMLElement): void {
@@ -28,6 +36,16 @@ class Overlay {
     panel.append(button('Перезапустить уровень', actions.onRestart));
     panel.append(button('Энциклопедия', () => this.openEncyclopedia(() => this.openPauseMenu(actions))));
     this.open(panel);
+  }
+
+  /** End of the shift. The shop takes this place once it exists. */
+  openShiftEnd(result: { served: number; unhappy: number; total: number }, onRestart: () => void): void {
+    const panel = el('div', 'panel');
+    panel.append(el('h1', '', 'Смена окончена'));
+    panel.append(el('p', 'summary', `Подано ${result.served} из ${result.total}. Недовольных: ${result.unhappy}.`));
+    panel.append(button('Ещё раз', onRestart));
+    this.open(panel);
+    this.modal = true;
   }
 
   openEncyclopedia(onBack: () => void): void {

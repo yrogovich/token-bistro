@@ -1,43 +1,211 @@
-// SVG frames -> PNG sprite sheets (design doc / level-1 §6).
-// Usage: node tools/build-sprites.mjs
-// Expects: assets-src/<sheet>/<frame-0>.svg ... ; writes public/assets/<sheet>.png with 4 frames per row at 3x.
-import { readdirSync, existsSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
-import sharp from 'sharp';
+// Design canvas -> game art.
+//
+// The art is drawn as pixel SVG on the design canvas ("Уровень 1 — Заказ и стол").
+// Copies of the artboards live in assets-src/design/*.dc.html; this script renders them
+// in headless Chromium and writes the PNGs the game loads from public/assets/:
+//
+//   kitchen-bg.png      the kitchen without anything that moves (1280×800)
+//   chef.png            8 states × 4 frames, 144×126 each (48×42 art px at 3×)
+//   items/<name>.png    products (8×8 art px at 6×) and table/stove items (24×30 at 2×)
+//   window-front.png    the window frame and what stands on the sill; drawn over the customers
+//   customers/<id>.png  4 states × 4 frames, 84×108 each (28×36 art px at 3×)
+//
+// One-off setup:  npm i -D playwright && npx playwright install chromium
+// Run:            npm run sprites
+//
+// When an artboard changes on the canvas, save its new source over the copy in
+// assets-src/design/ and run this again.
+import { createRequire } from 'node:module';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-const SRC = 'assets-src';
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  console.error('Playwright is not installed. Run: npm i -D playwright && npx playwright install chromium');
+  process.exit(1);
+}
+
+const SRC = 'assets-src/design';
 const OUT = 'public/assets';
-const SCALE = 3;
-const PER_ROW = 4;
+mkdirSync(`${OUT}/items`, { recursive: true });
+mkdirSync(`${OUT}/customers`, { recursive: true });
 
-if (!existsSync(SRC)) {
-  console.log(`No ${SRC}/ yet — nothing to build.`);
-  process.exit(0);
+// The window in stage px: the opening customers are seen through (art clip 176,58 74×32 at 3×, +1)
+// and the area of the front layer around it. Keep in sync with "window" in the level JSON.
+const WINDOW = {
+  opening: { x: 529, y: 175, width: 222, height: 96 },
+  layer: { x: 430, y: 160, width: 420, height: 120 },
+};
+
+/** The artboard's markup without the canvas runtime wrapper. */
+function board(name) {
+  const html = readFileSync(`${SRC}/${name}.dc.html`, 'utf8');
+  const body = html.match(/<x-dc>([\s\S]*)<\/x-dc>/)[1].replace(/<\/?helmet>/g, '');
+  return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0">${body}</body></html>`;
 }
-mkdirSync(OUT, { recursive: true });
 
-for (const sheet of readdirSync(SRC, { withFileTypes: true }).filter((d) => d.isDirectory())) {
-  const dir = join(SRC, sheet.name);
-  const frames = readdirSync(dir).filter((f) => f.endsWith('.svg')).sort();
-  if (frames.length === 0) continue;
+const browser = await chromium.launch();
 
-  const first = await sharp(join(dir, frames[0])).metadata();
-  const fw = Math.round(first.width * SCALE);
-  const fh = Math.round(first.height * SCALE);
-  const rows = Math.ceil(frames.length / PER_ROW);
+// ---------- 1. kitchen background ----------
+let page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+await page.setContent(board('Main'));
+const produce = await page.evaluate(() => {
+  const root = document.querySelector('body > div');
+  const [defs, scene] = document.querySelectorAll('body > div > svg');
+  // keep the pixel scene only: tickets, labels and counters are drawn by the HUD
+  [...root.children].forEach((c) => c !== defs && c !== scene && c.remove());
 
-  const composites = await Promise.all(
-    frames.map(async (f, i) => ({
-      input: await sharp(join(dir, f)).resize(fw, fh, { kernel: 'nearest' }).png().toBuffer(),
-      left: (i % PER_ROW) * fw,
-      top: Math.floor(i / PER_ROW) * fh,
-    })),
+  const A = (c, a) => c.getAttribute(a);
+  const is = (c, x, y, w, h) => +A(c, 'x') === x && +A(c, 'y') === y && +A(c, 'width') === w && +A(c, 'height') === h;
+  const crates = { '16 122': 'tomato', '48 122': 'onion', '16 156': 'carrot', '48 156': 'cheese', '16 190': 'potato', '48 190': 'lettuce' };
+  const produce = {};
+
+  [...scene.children].forEach((c) => {
+    const t = A(c, 'transform') || '';
+    if (c.tagName === 'g') {
+      const m = t.match(/translate\((\d+ \d+)\) scale\(1\)/);
+      if (m && crates[m[1]]) produce[crates[m[1]]] = c.innerHTML; // one product from each crate
+      // items lying on the table, the dropped onion, the chef
+      if (/scale\(2\)/.test(t) || /rotate/.test(t) || c.querySelector(':scope > use[href^="#f-"]')) c.remove();
+      // customers behind the window
+      if (A(c, 'clip-path')) c.querySelectorAll('use').forEach((u) => u.remove());
+      return;
+    }
+    if (c.tagName !== 'rect') return;
+    const f = A(c, 'fill'), x = +A(c, 'x'), y = +A(c, 'y'), w = +A(c, 'width'), h = +A(c, 'height');
+    // footprints on the floor: the chef leaves his own while running
+    if (f === '#8b5530' && w === 4 && h === 2 && A(c, 'fill-opacity')) return c.remove();
+    // shadows and dust of the table items
+    if (f === '#000000' && w === 12 && h === 1 && (y === 151 || y === 171)) return c.remove();
+    if (f === '#b0a089' && w === 2 && h === 1) return c.remove();
+    // dropped onion: shadow and motion lines
+    if (is(c, 284, 226, 14, 2) || (f === '#8b5530' && w === 3 && h === 1 && y >= 207 && y <= 210 && x >= 280 && x <= 300)) return c.remove();
+    // "!" sign on the table front
+    if (x >= 250 && x <= 256 && y >= 180 && y <= 189 && ((f === '#1a0f0b' && w === 10) || f === '#d9442f' || f === '#fff6e0')) return c.remove();
+    // pot and flames on the left burner
+    if ((f === '#ec8a2c' || f === '#f2c230') && y >= 84 && y <= 86 && x >= 318 && x <= 328) return c.remove();
+    if (is(c, 315, 93, 18, 12) || is(c, 316, 94, 16, 10) || is(c, 316, 94, 16, 2) || is(c, 317, 92, 14, 2) || is(c, 318, 92, 12, 1) || is(c, 312, 97, 3, 2) || is(c, 333, 97, 3, 2)) return c.remove();
+  });
+  return produce;
+});
+await page.screenshot({ path: `${OUT}/kitchen-bg.png` });
+
+// ---------- 1b. window front layer ----------
+// Customers stand behind the window. This layer is the wall and frame around the opening
+// plus everything painted after the window (pots, plate on the sill); the opening itself
+// stays transparent so the customer shows through.
+const shot = async (clip) => (await page.screenshot({ clip, omitBackground: true })).toString('base64');
+await page.evaluate(() => {
+  const scene = document.querySelectorAll('body > div > svg')[1];
+  scene.querySelector(':scope > g[clip-path]').style.visibility = 'hidden';
+});
+const around = await shot(WINDOW.layer);
+await page.evaluate(() => {
+  const scene = document.querySelectorAll('body > div > svg')[1];
+  document.querySelector('body > div').style.background = 'transparent';
+  let after = false;
+  [...scene.children].forEach((c) => {
+    if (c.tagName === 'g' && c.getAttribute('clip-path')) after = true;
+    else if (!after) c.style.visibility = 'hidden';
+  });
+});
+const onSill = await shot(WINDOW.layer);
+const front = await page.evaluate(
+  async ({ around, onSill, W }) => {
+    const load = (b64) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = 'data:image/png;base64,' + b64; });
+    const [a, b] = await Promise.all([load(around), load(onSill)]);
+    const c = document.createElement('canvas');
+    c.width = W.layer.width;
+    c.height = W.layer.height;
+    const g = c.getContext('2d');
+    g.drawImage(a, 0, 0);
+    g.clearRect(W.opening.x - W.layer.x, W.opening.y - W.layer.y, W.opening.width, W.opening.height);
+    g.drawImage(b, 0, 0);
+    return c.toDataURL('image/png').split(',')[1];
+  },
+  { around, onSill, W: WINDOW },
+);
+writeFileSync(`${OUT}/window-front.png`, Buffer.from(front, 'base64'));
+await page.close();
+
+// ---------- 2. products: 8×8 art px -> 48×48 ----------
+const svgPage = (viewBox, w, h, inner) =>
+  `<body style="margin:0;background:transparent"><svg viewBox="${viewBox}" width="${w}" height="${h}" shape-rendering="crispEdges" style="display:block">${inner}</svg></body>`;
+
+page = await browser.newPage({ viewport: { width: 48, height: 48 } });
+for (const [name, inner] of Object.entries(produce)) {
+  await page.setContent(svgPage('0 0 8 8', 48, 48, inner));
+  await page.screenshot({ path: `${OUT}/items/${name}.png`, omitBackground: true });
+}
+await page.close();
+
+// ---------- 3. items board: 24×30 art px -> 48×60 ----------
+const ITEM_NAMES = ['plate', 'salad', 'soup', 'pot_empty', 'pot_boil', 'pot_done', 'tomato_cut', 'rest', 'scroll', 'bubble', 'note'];
+page = await browser.newPage({ viewport: { width: 48, height: 60 } });
+await page.setContent(board('Items'));
+const items = await page.evaluate(() =>
+  [...document.querySelectorAll('svg[viewBox="0 -4 24 30"]')].filter((s) => s.getAttribute('width').startsWith('76.8')).map((s) => s.innerHTML),
+);
+if (items.length !== ITEM_NAMES.length) throw new Error(`Items board: expected ${ITEM_NAMES.length} sprites, found ${items.length}`);
+for (let i = 0; i < items.length; i++) {
+  await page.setContent(svgPage('0 -4 24 30', 48, 60, items[i]));
+  await page.screenshot({ path: `${OUT}/items/${ITEM_NAMES[i]}.png`, omitBackground: true });
+}
+await page.close();
+
+// ---------- 4. chef sheet ----------
+// rows: idle, run_down, run_right, run_left, run_up, carry, tips, overloaded
+page = await browser.newPage({ viewport: { width: 576, height: 1008 } });
+await page.setContent(board('Chef'));
+const frames = await page.evaluate(() => {
+  const defs = document.querySelector('svg[width="0"]');
+  const carried = defs.querySelector('#ch-item');
+  if (carried) carried.innerHTML = ''; // the game draws whatever is actually carried
+  const frames = [...document.querySelectorAll('svg[width="96"]')].map((s) => s.innerHTML);
+  document.documentElement.style.background = 'transparent';
+  document.body.style.cssText = 'margin:0;background:transparent';
+  document.body.innerHTML = '';
+  document.body.appendChild(defs);
+  const sheet = document.createElement('div');
+  sheet.style.cssText = 'display:grid;grid-template-columns:repeat(4,144px);width:576px';
+  sheet.innerHTML = frames
+    .map((f) => `<svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" style="display:block">${f}</svg>`)
+    .join('');
+  document.body.appendChild(sheet);
+  return frames.length;
+});
+if (frames !== 32) throw new Error(`Chef board: expected 32 frames, found ${frames}`);
+await page.screenshot({ path: `${OUT}/chef.png`, omitBackground: true });
+
+await page.close();
+
+// ---------- 5. customers ----------
+// rows: walk, wait, happy, angry (frame ids as on the Customers board)
+const CUSTOMERS = { hurry: 'o', grandma: 'g', kid: 'k' };
+const ROWS = [['w1', 'w2', 'w3', 'w2'], ['t1', 't2', 't3', 't4'], ['h1', 'h2', 'h3', 'h1'], ['a1', 'a2', 'a3', 'a4']];
+page = await browser.newPage({ viewport: { width: 336, height: 432 } });
+for (const [name, prefix] of Object.entries(CUSTOMERS)) {
+  await page.setContent(board('Customers'));
+  await page.evaluate(
+    ({ prefix, ROWS }) => {
+      const defs = document.querySelector('svg[width="0"]');
+      document.documentElement.style.background = 'transparent';
+      document.body.style.cssText = 'margin:0;background:transparent';
+      document.body.innerHTML = '';
+      document.body.appendChild(defs);
+      const sheet = document.createElement('div');
+      sheet.style.cssText = 'display:grid;grid-template-columns:repeat(4,84px);width:336px';
+      sheet.innerHTML = ROWS.flat()
+        .map((f) => `<svg viewBox="0 -4 28 36" width="84" height="108" shape-rendering="crispEdges" style="display:block"><use href="#${prefix}-${f}"/></svg>`)
+        .join('');
+      document.body.appendChild(sheet);
+    },
+    { prefix, ROWS },
   );
-
-  await sharp({ create: { width: fw * PER_ROW, height: fh * rows, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite(composites)
-    .png()
-    .toFile(join(OUT, `${sheet.name}.png`));
-
-  console.log(`${sheet.name}: ${frames.length} frames, ${fw}x${fh} each -> ${OUT}/${sheet.name}.png`);
+  await page.screenshot({ path: `${OUT}/customers/${name}.png`, omitBackground: true });
 }
+
+await browser.close();
+console.log(`kitchen-bg.png, chef.png (${frames} frames), ${Object.keys(produce).length + items.length} items -> ${OUT}`);
