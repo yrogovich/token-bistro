@@ -5,6 +5,7 @@ export const ITEM_SPRITES = [
   'tomato', 'onion', 'carrot', 'cheese', 'potato', 'lettuce',
   'plate', 'salad', 'soup', 'pot_empty', 'pot_boil', 'pot_done',
   'tomato_cut', 'rest', 'scroll', 'bubble', 'note',
+  'scraps', 'crumpled', 'bubble_flat', 'plates_1', 'plates_2', 'plates_3', 'dirty_1', 'dirty_3',
 ] as const;
 
 /** Tools from the shop (icons of the Shop board, tools/build-icons.mjs). */
@@ -23,6 +24,7 @@ const CHEF_ANIMS: Record<string, { row: number; sec: number; loop: boolean }> = 
   carry: { row: 5, sec: 0.56, loop: true },
   tips: { row: 6, sec: 0.9, loop: false },
   overloaded: { row: 7, sec: 1.3, loop: true },
+  chop: { row: 8, sec: 0.5, loop: true },
 };
 
 /** Customer sheets: 28×36 art px at 3× = 84×108 per frame. Rows: walk, wait, happy, angry. */
@@ -43,6 +45,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('kitchen-bg', 'assets/kitchen-bg.png');
     this.load.spritesheet('chef', 'assets/chef.png', { frameWidth: CHEF_FRAME.width, frameHeight: CHEF_FRAME.height });
     this.load.image('window-front', 'assets/window-front.png');
+    this.load.image('slot-ghost', 'assets/slot-ghost.png');
     for (const name of Object.keys(CUSTOMERS)) {
       this.load.spritesheet(`customer-${name}`, `assets/customers/${name}.png`, {
         frameWidth: CUSTOMER_FRAME.width,
@@ -55,7 +58,11 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    // frameTotal counts the sheet's frames plus the whole-image "__BASE" frame
+    const chefFrames = this.textures.get('chef').frameTotal - 1;
     for (const [key, a] of Object.entries(CHEF_ANIMS)) {
+      // a state drawn on the canvas but not exported into the sheet yet is skipped
+      if (a.row * 4 + 3 >= chefFrames) continue;
       this.anims.create({
         key,
         frames: this.anims.generateFrameNumbers('chef', { start: a.row * 4, end: a.row * 4 + 3 }),

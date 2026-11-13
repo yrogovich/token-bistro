@@ -54,6 +54,7 @@ export type KitchenEvent =
   | { type: 'not-ready' }
   | { type: 'burners-busy' }
   | { type: 'no-recipe' }
+  | { type: 'needs-chop' }
   | { type: 'delivered'; dish: string }
   | { type: 'trashed'; item: Item }
   | { type: 'swept'; count: number }
@@ -170,6 +171,8 @@ export function useStove(state: KitchenState, cfg: KitchenConfig, burner: number
     };
   }
 
+  // A whole product does not go into the pot: it has to be chopped on the table first.
+  if (hand.kind === 'ingredient') return { state, event: { type: 'needs-chop' } };
   if (hand.kind !== 'chopped') return { state, event: NONE };
   const recipe = findRecipe(cfg, hand.ref, true);
   if (!recipe) return { state, event: { type: 'no-recipe' } };

@@ -20,6 +20,8 @@ export interface TicketView {
   who: string | null;
   what: string;
   how: string | null;
+  /** the dish to cook, as a sprite name in assets/items/<name>.png; null while a vague ticket is still vague */
+  dishIcon?: string | null;
 }
 
 function el(tag: string, className: string, html = ''): HTMLElement {
@@ -133,7 +135,9 @@ export class Hud {
     this.ticket.classList.toggle('vague', view.vague && !view.unread);
     this.ticket.innerHTML =
       '<div class="patience"><div class="bar"></div></div>' +
-      `<div class="row"><div class="portrait"><div style="background-image: url(assets/customers/${view.customer}.png)"></div></div>${body}</div>` +
+      `<div class="row"><div class="portrait"><div style="background-image: url(assets/customers/${view.customer}.png)"></div></div>${body}${
+        view.dishIcon && !view.unread ? `<img class="dish" src="assets/items/${view.dishIcon}.png" alt="">` : ''
+      }</div>` +
       (view.vague && !view.unread ? '<div class="stamp">РАСПЛЫВЧАТО</div>' : '');
     this.ticket.hidden = false;
     this.setPatience(this.patience);

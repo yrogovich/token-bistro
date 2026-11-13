@@ -5,7 +5,8 @@
 // in headless Chromium and writes the PNGs the game loads from public/assets/:
 //
 //   kitchen-bg.png      the kitchen without anything that moves (1280×800)
-//   chef.png            8 states × 4 frames, 144×126 each (48×42 art px at 3×)
+//   slot-ghost.png      the faint broom and lock on the empty purchase spot (shown until a tool is bought)
+//   chef.png            9 states × 4 frames, 144×126 each (48×42 art px at 3×)
 //   items/<name>.png    products (8×8 art px at 6×) and table/stove items (24×30 at 2×)
 //   window-front.png    the window frame and what stands on the sill; drawn over the customers
 //   customers/<id>.png  4 states × 4 frames, 84×108 each (28×36 art px at 3×)
@@ -57,6 +58,15 @@ const produce = await page.evaluate(() => {
   // keep the pixel scene only: tickets, labels and counters are drawn by the HUD
   [...root.children].forEach((c) => c !== defs && c !== scene && c.remove());
 
+  // Parts marked on the board: the ghost on the purchase spot is its own sprite, and the
+  // chopping block waits for its station in the game (drop it from PENDING once it is wired in).
+  const PENDING = ['chop-block', 'knife'];
+  scene.querySelectorAll('[data-part]').forEach((g) => {
+    const part = g.getAttribute('data-part');
+    if (part === 'slot-ghost') g.style.visibility = 'hidden';
+    else if (PENDING.includes(part)) g.remove();
+  });
+
   const A = (c, a) => c.getAttribute(a);
   const is = (c, x, y, w, h) => +A(c, 'x') === x && +A(c, 'y') === y && +A(c, 'width') === w && +A(c, 'height') === h;
   const crates = { '16 122': 'tomato', '48 122': 'onion', '16 156': 'carrot', '48 156': 'cheese', '16 190': 'potato', '48 190': 'lettuce' };
@@ -91,6 +101,23 @@ const produce = await page.evaluate(() => {
   return produce;
 });
 await page.screenshot({ path: `${OUT}/kitchen-bg.png` });
+
+// ---------- 1a. purchase spot ghost ----------
+// Art px 96..138 × 200..230 at 3×, +1 for the scene's offset on the board.
+const SLOT = { x: 289, y: 601, width: 126, height: 90 };
+const ghost = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+await ghost.setContent(board('Main'));
+await ghost.evaluate(() => {
+  const root = document.querySelector('body > div');
+  const [defs, scene] = document.querySelectorAll('body > div > svg');
+  [...root.children].forEach((c) => c !== defs && c !== scene && c.remove());
+  root.style.background = 'transparent';
+  document.documentElement.style.background = 'transparent';
+  document.body.style.background = 'transparent';
+  [...scene.children].forEach((c) => c.getAttribute('data-part') !== 'slot-ghost' && c.remove());
+});
+await ghost.screenshot({ path: `${OUT}/slot-ghost.png`, clip: SLOT, omitBackground: true });
+await ghost.close();
 
 // ---------- 1b. window front layer ----------
 // Customers stand behind the window. This layer is the wall and frame around the opening
@@ -142,7 +169,11 @@ for (const [name, inner] of Object.entries(produce)) {
 await page.close();
 
 // ---------- 3. items board: 24×30 art px -> 48×60 ----------
-const ITEM_NAMES = ['plate', 'salad', 'soup', 'pot_empty', 'pot_boil', 'pot_done', 'tomato_cut', 'rest', 'scroll', 'bubble', 'note'];
+const ITEM_NAMES = [
+  'plate', 'salad', 'soup', 'pot_empty', 'pot_boil', 'pot_done', 'tomato_cut', 'rest', 'scroll', 'bubble', 'note',
+  // "Мусор и тарелки"
+  'scraps', 'crumpled', 'bubble_flat', 'plates_1', 'plates_2', 'plates_3', 'dirty_1', 'dirty_3',
+];
 page = await browser.newPage({ viewport: { width: 48, height: 60 } });
 await page.setContent(board('Items'));
 const items = await page.evaluate(() =>
@@ -156,8 +187,8 @@ for (let i = 0; i < items.length; i++) {
 await page.close();
 
 // ---------- 4. chef sheet ----------
-// rows: idle, run_down, run_right, run_left, run_up, carry, tips, overloaded
-page = await browser.newPage({ viewport: { width: 576, height: 1008 } });
+// rows: idle, run_down, run_right, run_left, run_up, carry, tips, overloaded, chop
+page = await browser.newPage({ viewport: { width: 576, height: 1134 } });
 await page.setContent(board('Chef'));
 const frames = await page.evaluate(() => {
   const defs = document.querySelector('svg[width="0"]');
@@ -176,7 +207,7 @@ const frames = await page.evaluate(() => {
   document.body.appendChild(sheet);
   return frames.length;
 });
-if (frames !== 32) throw new Error(`Chef board: expected 32 frames, found ${frames}`);
+if (frames !== 36) throw new Error(`Chef board: expected 36 frames, found ${frames}`);
 await page.screenshot({ path: `${OUT}/chef.png`, omitBackground: true });
 
 await page.close();

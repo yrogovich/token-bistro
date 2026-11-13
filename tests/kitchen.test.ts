@@ -126,3 +126,11 @@ describe('kitchen interaction loop', () => {
     expect(useTrash(s).state.hand).toBeNull();
   });
 });
+
+describe('stove with a whole product in hand', () => {
+  it('refuses it and says it has to be chopped first', () => {
+    const r = useStove(usePantry(createKitchen(cfg), 'tomato').state, cfg, 0);
+    expect(r.event).toEqual({ type: 'needs-chop' });
+    expect(r.state.hand).toEqual({ kind: 'ingredient', ref: 'tomato' });
+  });
+});

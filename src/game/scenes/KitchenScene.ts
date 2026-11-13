@@ -20,6 +20,7 @@ import {
 } from '@/rules/kitchen';
 import {
   currentOrder,
+  expectedDish,
   expireOrder,
   remembers,
   startShift,
@@ -58,9 +59,15 @@ const ORIGIN_X = { front: 16 / 48, mirrored: 32 / 48 };
 
 const DISH_SPRITES: Record<string, string> = { 'tomato-salad': 'item-salad', 'tomato-soup': 'item-soup' };
 const CHOPPED_SPRITES: Record<string, string> = { tomato: 'item-tomato_cut' };
-const LEFTOVER_SPRITES: Record<string, string> = { tomato: 'item-rest' };
+/** What closed orders and chopping leave behind: drawn as rubbish, so it is obvious it can go. */
+const LEFTOVER_SPRITES: Record<string, string> = { tomato: 'item-scraps', scroll: 'item-crumpled', bubble: 'item-bubble_flat' };
 
-function spriteFor(item: Item): { key: string; alpha: number } {
+/** Until `npm run sprites` has exported the rubbish sprites, scraps fall back to the dulled old one. */
+const STALE_TINT = 0x8a8072;
+const OLD_LEFTOVER_SPRITES: Record<string, string> = { tomato: 'item-rest' };
+
+/** `has` tells whether a texture is loaded (new art may not be exported yet). */
+function spriteFor(item: Item, has: (key: string) => boolean): { key: string; alpha: number; tint?: number } {
   switch (item.kind) {
     case 'ticket':
     case 'rules':
@@ -73,10 +80,12 @@ function spriteFor(item: Item): { key: string; alpha: number } {
       return { key: DISH_SPRITES[item.ref] ?? 'item-plate', alpha: 1 };
     case 'chopped':
       return { key: CHOPPED_SPRITES[item.ref] ?? `item-${item.ref}`, alpha: 1 };
-    case 'leftover':
-      return LEFTOVER_SPRITES[item.ref]
-        ? { key: LEFTOVER_SPRITES[item.ref]!, alpha: 1 }
-        : { key: `item-${item.ref}`, alpha: 0.45 };
+    case 'leftover': {
+      const rubbish = LEFTOVER_SPRITES[item.ref];
+      if (rubbish && has(rubbish)) return { key: rubbish, alpha: 1 };
+      const old = OLD_LEFTOVER_SPRITES[item.ref];
+      return old ? { key: old, alpha: 1, tint: STALE_TINT } : { key: `item-${item.ref}`, alpha: 0.45 };
+    }
     default:
       return { key: `item-${item.ref}`, alpha: 1 };
   }
@@ -181,6 +190,9 @@ export class KitchenScene extends Phaser.Scene {
   private stuckFor = 0;
   private hinting = false;
 
+  /** What lies in each table cell on screen, and where it rests (for the chopping motion). */
+  private cellImages: ({ image: Phaser.GameObjects.Image; y: number } | undefined)[] = [];
+
   /** Chopping in progress: the chef stands still until it is done. */
   private busy: { slot: number; remaining: number; total: number } | null = null;
 
@@ -233,6 +245,8 @@ export class KitchenScene extends Phaser.Scene {
     this.add.image(430, 160, 'window-front').setOrigin(0, 0);
 
     this.steps = this.add.graphics();
+    // The empty purchase spot shows a faint broom and lock; bought tools take their place.
+    if (this.toolSlot && this.tools.length === 0 && this.textures.exists('slot-ghost')) this.add.image(this.toolSlot.rect.x - 1, this.toolSlot.rect.y - 1, 'slot-ghost').setOrigin(0, 0);
     for (const t of this.tools) this.add.image(t.x, t.y, `tool-${t.id}`);
     this.items = this.add.container(0, 0);
     this.chef = this.add.sprite(this.pos.x, this.pos.y, 'chef', 0).setOrigin(ORIGIN_X.front, ORIGIN_Y);
@@ -402,7 +416,9 @@ export class KitchenScene extends Phaser.Scene {
     if (!data) return hud.setTicket(null);
     const unread = !remembers(this.state, order);
     if (!unread) this.readOnce.add(order.id);
+    const dish = expectedDish(this.shift);
     hud.setTicket({
+      dishIcon: dish ? (DISH_SPRITES[dish]?.replace('item-', '') ?? null) : null,
       customer: order.customer,
       unread,
       forgotten: unread && this.readOnce.has(order.id),
@@ -429,6 +445,9 @@ export class KitchenScene extends Phaser.Scene {
       this.busy.remaining -= dt;
       this.moving = false;
       hud.setHint(null);
+      // knife strokes: the product jumps on the table, the chef leans into each one
+      const chopped = this.cellImages[this.busy.slot];
+      if (chopped) chopped.image.y = chopped.y - (this.chopBeat() ? 3 : 0);
       this.drawBar(this.pos.x, this.pos.y - CHEF_FRAME.height - 4, 1 - this.busy.remaining / this.busy.total, 0xfff6e0);
       if (this.busy.remaining <= 0) {
         this.state = finishChop(this.state, this.busy.slot);
@@ -595,7 +614,9 @@ export class KitchenScene extends Phaser.Scene {
     let flip = false;
     let mirrored = false;
 
-    if (this.celebrating) {
+    if (this.busy && this.anims.exists('chop')) {
+      key = 'chop';
+    } else if (this.celebrating) {
       key = 'tips';
     } else if (carrying) {
       key = 'carry';
@@ -680,8 +701,9 @@ export class KitchenScene extends Phaser.Scene {
       const p = this.table?.slots?.[i];
       const kept = after.cells[i];
       if (!item || !p || (kept && kept.kind === item.kind && kept.ref === item.ref)) return;
-      const { key, alpha } = spriteFor(item);
+      const { key, alpha, tint } = spriteFor(item, this.has);
       const ghost = this.add.image(p.x, p.y, key).setAlpha(alpha);
+      if (tint !== undefined) ghost.setTint(tint);
       this.tweens.add({ targets: ghost, x: p.x + 36, alpha: 0, duration: 360, ease: 'Stepped', easeParams: [6], onComplete: () => ghost.destroy() });
     });
   }
@@ -759,9 +781,22 @@ export class KitchenScene extends Phaser.Scene {
       case 'no-recipe':
         this.shake();
         break;
+      case 'needs-chop':
+        hud.say('Целиком не варят. <b>Сначала нарежь на столе.</b>', this.pos, 2400);
+        this.shake();
+        // the player is clearly lost: show the marker now instead of waiting for them to stand still
+        this.hinting = true;
+        break;
       default:
         break;
     }
+  }
+
+  /** Two strokes a second while chopping; true on the down stroke. */
+  private has = (key: string): boolean => this.textures.exists(key);
+
+  private chopBeat(): boolean {
+    return Math.floor(this.time.now / 125) % 2 === 0;
   }
 
   private shake(): void {
@@ -779,25 +814,33 @@ export class KitchenScene extends Phaser.Scene {
 
   private redraw(): void {
     this.items.removeAll(true);
+    this.cellImages = [];
 
     this.state.cells.forEach((item, i) => {
       const p = this.table?.slots?.[i];
       if (!item || !p) return;
-      const { key, alpha } = spriteFor(item);
+      const { key, alpha, tint } = spriteFor(item, this.has);
       // tall sprites (24×30 art) carry 4 px of headroom, so nudge them up to sit in the cell
       const tall = this.textures.get(key).getSourceImage().height > 48;
-      this.items.add(this.add.image(p.x, p.y - (tall ? 4 : 0), key).setAlpha(alpha));
+      const image = this.add.image(p.x, p.y - (tall ? 4 : 0), key).setAlpha(alpha);
+      if (tint !== undefined) image.setTint(tint);
+      this.items.add(image);
+      this.cellImages[i] = { image, y: image.y };
     });
 
     this.state.burners.forEach((b, i) => {
       const p = this.stove?.burners?.[i];
-      if (!b || !p) return;
-      this.items.add(this.add.image(p.x, p.y + 8, b.remainingSec > 0 ? 'item-pot_boil' : 'item-pot_done'));
+      if (!p) return;
+      // a pot always stands on the burner: empty until something is put in
+      const key = !b ? 'item-pot_empty' : b.remainingSec > 0 ? 'item-pot_boil' : 'item-pot_done';
+      this.items.add(this.add.image(p.x, p.y + 8, key));
     });
 
     if (this.state.hand) {
-      const { key, alpha } = spriteFor(this.state.hand);
+      const { key, alpha, tint } = spriteFor(this.state.hand, this.has);
       this.held.setTexture(key).setAlpha(alpha).setScale(0.5).setOrigin(0.5, 1).setVisible(true);
+      if (tint !== undefined) this.held.setTint(tint);
+      else this.held.clearTint();
     } else {
       this.held.setVisible(false);
     }
