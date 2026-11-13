@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LevelSchema } from '@/content/schema';
 
@@ -40,6 +40,20 @@ describe('level data', () => {
         expect(Object.keys(level.recipes)).toContain(o.dish);
       }
     }
+  });
+
+  it('every tool in the shop has a card and a place in the kitchen', () => {
+    const slot = level.stations.find((s) => s.kind === 'upgrade-slot');
+    for (const item of level.shop) {
+      expect(existsSync(`content/cards/${item.card}.md`), item.card).toBe(true);
+      const spot = slot?.tools?.find((t) => t.id === item.id);
+      expect(spot, item.id).toBeDefined();
+      expect(spot!.x > slot!.rect.x && spot!.x < slot!.rect.x + slot!.rect.w).toBe(true);
+    }
+  });
+
+  it('hints wait longer for a player who is moving than for one standing still', () => {
+    expect(level.hints.stuckSec).toBeGreaterThan(level.hints.idleSec);
   });
 
   it('the chef starts on the floor, outside every station', () => {

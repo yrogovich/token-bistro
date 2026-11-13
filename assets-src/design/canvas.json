@@ -1,0 +1,84 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Chef.dc.html": {
+      "h": 1680,
+      "title": "Шеф — состояния для анимации",
+      "w": 1280,
+      "x": 2720,
+      "y": 0
+    },
+    "Customers.dc.html": {
+      "h": 2030,
+      "title": "Клиенты — персонажи и анимации",
+      "w": 1280,
+      "x": 5440,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 800,
+      "title": "Уровень 1 — кухня (момент боли)",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "Shop.dc.html": {
+      "h": 800,
+      "title": "После уровня — магазин и карточка",
+      "w": 1280,
+      "x": 1360,
+      "y": 0
+    },
+    "SousChefs.dc.html": {
+      "h": 1520,
+      "title": "Су-шефы (субагенты) — персонажи и анимации",
+      "w": 1280,
+      "x": 4080,
+      "y": 0
+    },
+    "Storyboard.dc.html": {
+      "h": 1340,
+      "title": "Уровень 1 — покадровый сценарий",
+      "w": 1280,
+      "x": 0,
+      "y": 920
+    },
+    "Items.dc.html": {
+      "h": 1100,
+      "title": "Предметы — блюда, плита, стол",
+      "w": 1280,
+      "x": 1360,
+      "y": 920
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-08T22:10:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "t1": {
+      "kind": "title1",
+      "maxW": 6720,
+      "text": "Уровень 1 · Заказ и стол",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Shop.dc.html",
+    "Chef.dc.html",
+    "SousChefs.dc.html",
+    "Customers.dc.html",
+    "Storyboard.dc.html",
+    "Items.dc.html"
+  ],
+  "pages": [],
+  "title": "Уровень 1 — Заказ и стол"
+}

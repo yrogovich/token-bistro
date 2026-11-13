@@ -22,7 +22,8 @@ export interface OrderDef {
   clarifiedDish?: string;
 }
 
-export type Outcome = 'served' | 'rejected';
+/** served: happy · rejected: got the wrong thing · expired: ran out of patience and left */
+export type Outcome = 'served' | 'rejected' | 'expired';
 
 export interface ShiftState {
   orders: OrderDef[];
@@ -41,7 +42,8 @@ export type OrderEvent =
   | { type: 'forgot' }
   | { type: 'wrong-dish'; expected: string }
   | { type: 'served'; order: OrderDef; dish: string; gamble: boolean }
-  | { type: 'rejected'; order: OrderDef; dish: string };
+  | { type: 'rejected'; order: OrderDef; dish: string }
+  | { type: 'expired'; order: OrderDef };
 
 export interface OrderResult {
   kitchen: KitchenState;
@@ -62,7 +64,7 @@ export function isShiftOver(shift: ShiftState): boolean {
 }
 
 export function unhappyCount(shift: ShiftState): number {
-  return shift.outcomes.filter((o) => o === 'rejected').length;
+  return shift.outcomes.filter((o) => o !== 'served').length;
 }
 
 function tableOfCells(cells: (Item | null)[]): TableState {
@@ -103,6 +105,13 @@ function closeOrder(kitchen: KitchenState, shift: ShiftState, order: OrderDef, o
     kitchen: { ...kitchen, cells },
     shift: { ...shift, current: shift.current + 1, clarified: false, outcomes: [...shift.outcomes, outcome] },
   };
+}
+
+/** The customer ran out of patience and leaves. Whatever was read for the order stays on the table. */
+export function expireOrder(kitchen: KitchenState, shift: ShiftState): OrderResult {
+  const order = currentOrder(shift);
+  if (!order) return { kitchen, shift, event: { type: 'none' } };
+  return { ...closeOrder(kitchen, shift, order, 'expired'), event: { type: 'expired', order } };
 }
 
 /**

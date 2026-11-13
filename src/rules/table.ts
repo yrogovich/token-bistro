@@ -80,8 +80,8 @@ export function clear(_table: TableState): TableState {
  */
 export function compact(table: TableState): TableState {
   const rules = table.slots.filter((s) => s.kind === 'rules');
-  const tickets = table.slots.filter((s) => s.kind === 'ticket').map((s) => s.ref);
-  const note: Slot = { kind: 'note', ref: tickets.join(',') };
+  // An earlier note is folded into the new one, so compacting twice does not lose the order.
+  const note: Slot = { kind: 'note', ref: rememberedOrders(table).join(',') };
   return { slots: [...rules, note] };
 }
 

@@ -1,0 +1,49 @@
+// Design canvas -> UI art that needs no browser to export.
+//
+// The Shop artboard (assets-src/design/Shop.dc.html) holds the village scene behind the
+// end-of-shift screen and the pixel icons of the shop. They are already SVG, so they are
+// copied out as they are:
+//
+//   public/assets/shop-bg.svg      the village with the chef's stall (426×266 art px)
+//   public/assets/ui/<name>.svg    broom, note, coin, star, lock
+//
+// Run: npm run sprites (runs this first, then tools/build-sprites.mjs).
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+const OUT = 'public/assets';
+mkdirSync(`${OUT}/ui`, { recursive: true });
+
+const html = readFileSync('assets-src/design/Shop.dc.html', 'utf8');
+const svgs = [...html.matchAll(/<svg([^>]*)>([\s\S]*?)<\/svg>/g)].map((m) => ({ attrs: m[1], inner: m[2], at: m.index }));
+const viewBox = (s) => s.attrs.match(/viewBox="([^"]+)"/)?.[1];
+const file = (box, inner) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" shape-rendering="crispEdges">${inner}</svg>\n`;
+
+// ---------- village scene: the shared parts (<defs>) and the scene that uses them ----------
+const defs = svgs.find((s) => /width="0"/.test(s.attrs));
+const scene = svgs.find((s) => viewBox(s) === '0 0 426 266');
+if (!defs || !scene) throw new Error('Shop board: village scene not found');
+writeFileSync(`${OUT}/shop-bg.svg`, file('0 0 426 266', defs.inner + scene.inner));
+
+// ---------- icons, found by the text they sit next to ----------
+/** The first icon-sized svg after `anchor` whose viewBox is `box`. */
+function iconAfter(anchor, box) {
+  const from = html.indexOf(anchor);
+  const hit = svgs.find((s) => s.at > from && viewBox(s) === box && !s.inner.includes('<use'));
+  if (from === -1 || !hit) throw new Error(`Shop board: no ${box} icon after "${anchor}"`);
+  return file(box, hit.inner);
+}
+// After the shop comment the 16×16 icons come in this order: lock, broom, note.
+const shop = '<!-- shop -->';
+const sixteen = svgs.filter((s) => s.at > html.indexOf(shop) && viewBox(s) === '0 0 16 16' && !s.inner.includes('<use'));
+if (sixteen.length < 3) throw new Error('Shop board: expected lock, broom and note icons');
+const ICONS = {
+  star: iconAfter('Итог смены', '0 0 16 16'),
+  coin: iconAfter(shop, '0 0 10 10'),
+  lock: file('0 0 16 16', sixteen[0].inner),
+  broom: file('0 0 16 16', sixteen[1].inner),
+  note: file('0 0 16 16', sixteen[2].inner),
+};
+
+for (const [name, svg] of Object.entries(ICONS)) writeFileSync(`${OUT}/ui/${name}.svg`, svg);
+console.log(`shop-bg.svg and ${Object.keys(ICONS).length} icons written to ${OUT}`);

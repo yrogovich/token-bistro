@@ -32,6 +32,8 @@ export const StationSchema = z.object({
   label: z.object({ text: z.string(), x: z.number(), y: z.number(), small: z.boolean().optional() }).optional(),
   /** window: where a customer stands (feet point) and the x he walks in from / out to */
   customer: z.object({ x: z.number(), y: z.number(), enterFrom: z.number(), exitTo: z.number() }).optional(),
+  /** upgrade slot: where each tool from the shop stands once bought (centre of its sprite) */
+  tools: z.array(z.object({ id: z.string(), x: z.number(), y: z.number() })).optional(),
   /** table: where the capacity meter sits */
   meter: PointSchema.optional(),
 });
@@ -78,6 +80,11 @@ export const LevelSchema = z.object({
     defaultPatienceSec: z.number().positive(),
     failAtUnhappy: z.number().int().positive(),
   }),
+  /** "What do I do now?" markers: shown after the chef stands still / gets nowhere for this long */
+  hints: z.object({
+    idleSec: z.number().positive(),
+    stuckSec: z.number().positive(),
+  }),
   economy: z.object({
     orderReward: z.number().nonnegative(),
     maxTip: z.number().nonnegative(),
@@ -94,11 +101,24 @@ export const LevelSchema = z.object({
     }),
   ),
   orders: z.array(OrderSchema),
-  shop: z.array(z.object({ id: z.string(), card: z.string(), price: z.number().nonnegative() })),
+  shop: z.array(
+    z.object({
+      /** tool id: also the icon in assets/ui/<id>.svg and the entry in the upgrade slot's `tools` */
+      id: z.string(),
+      /** revelation card shown after buying: content/cards/<card>.md */
+      card: z.string(),
+      price: z.number().nonnegative(),
+      title: z.string(),
+      /** the Claude Code command it stands for, e.g. "/clear" */
+      command: z.string(),
+      blurb: z.string(),
+    }),
+  ),
 });
 
 export type Level = z.infer<typeof LevelSchema>;
 export type Station = z.infer<typeof StationSchema>;
 export type Order = z.infer<typeof OrderSchema>;
+export type ShopItem = Level['shop'][number];
 export type Rect = z.infer<typeof RectSchema>;
 export type Point = z.infer<typeof PointSchema>;

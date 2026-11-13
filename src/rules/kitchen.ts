@@ -1,4 +1,4 @@
-import type { Slot, TableConfig, TableState } from './table';
+import { clear, compact, type Slot, type TableConfig, type TableState } from './table';
 
 /**
  * The interaction loop: what happens when the chef presses E at a station.
@@ -55,7 +55,9 @@ export type KitchenEvent =
   | { type: 'burners-busy' }
   | { type: 'no-recipe' }
   | { type: 'delivered'; dish: string }
-  | { type: 'trashed'; item: Item };
+  | { type: 'trashed'; item: Item }
+  | { type: 'swept'; count: number }
+  | { type: 'compacted'; count: number };
 
 export interface Result {
   state: KitchenState;
@@ -184,6 +186,36 @@ export function useStove(state: KitchenState, cfg: KitchenConfig, burner: number
 export function useTrash(state: KitchenState): Result {
   if (!state.hand) return { state, event: NONE };
   return { state: { ...state, hand: null }, event: { type: 'trashed', item: state.hand } };
+}
+
+function fromTable(state: KitchenState, table: TableState): (Item | null)[] {
+  return state.cells.map((_, i) => table.slots[i] ?? null);
+}
+
+/** The broom (`/clear`): everything leaves the table at once, the order ticket included. */
+export function useBroom(state: KitchenState): Result {
+  const before = tableOf(state);
+  const after = clear(before);
+  const count = before.slots.length - after.slots.length;
+  if (count === 0) return { state, event: NONE };
+  return { state: { ...state, cells: fromTable(state, after) }, event: { type: 'swept', count } };
+}
+
+/**
+ * The note (`/compact`): everything leaves the table except one note about the orders still
+ * open (`activeOrders`), so the chef does not have to read their tickets again.
+ */
+export function useNote(state: KitchenState, activeOrders: string[]): Result {
+  const before = tableOf(state);
+  if (!before.slots.some((s) => s.kind !== 'rules' && s.kind !== 'note')) return { state, event: NONE };
+  const after = compact(before);
+  const slots = after.slots.map((s) =>
+    s.kind === 'note' ? { ...s, ref: s.ref.split(',').filter((id) => activeOrders.includes(id)).join(',') } : s,
+  );
+  return {
+    state: { ...state, cells: fromTable(state, { slots }) },
+    event: { type: 'compacted', count: before.slots.length - slots.length },
+  };
 }
 
 /** Window sill: hand over a finished dish. Matching it against an order comes with tickets (step 2). */

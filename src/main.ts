@@ -10,6 +10,7 @@ import { createGameConfig, GAME_HEIGHT, GAME_WIDTH } from './game/config';
 import { KitchenScene } from './game/scenes/KitchenScene';
 import { BootScene } from './game/scenes/BootScene';
 import { overlay } from './ui/overlay';
+import { loadSave, writeSave } from './save/save';
 
 // Scale the whole stage (canvas + HUD + overlay) to the window, keeping 16:10.
 const stage = document.getElementById('stage') as HTMLDivElement;
@@ -40,6 +41,12 @@ window.addEventListener('keydown', (e) => {
       onRestart: () => {
         overlay.close();
         game.scene.start('kitchen');
+      },
+      // Timer-off mode (design doc §7): no pressure, no tips. The scene re-reads it on resume.
+      timerOn: () => loadSave().settings.timerEnabled,
+      onToggleTimer: () => {
+        const save = loadSave();
+        writeSave({ ...save, settings: { ...save.settings, timerEnabled: !save.settings.timerEnabled } });
       },
     });
   }

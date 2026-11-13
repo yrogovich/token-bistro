@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Су-шефы — субагенты</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&amp;family=Press+Start+2P&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2a1a14}a:hover{color:#8b5530}
+@keyframes chefStrip{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1520px; position: relative; overflow: hidden; background: #2a1a14; font-family: 'Pixelify Sans', monospace; color: #2a1a14; box-sizing: border-box; padding: 28px 20px; display: flex; flex-direction: column; gap: 16px">
+
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <defs>
+      <!-- ================= head chef (size reference) ================= -->
+      <g id="ch-full">
+        <rect x="3" y="31" width="26" height="1" fill="#000000" fill-opacity="0.18"/>
+        <rect x="3" y="12" width="26" height="15" fill="#8e2f1f"/>
+        <rect x="4" y="13" width="24" height="13" fill="#ea6f4b"/>
+        <rect x="4" y="13" width="24" height="2" fill="#f2895f"/>
+        <rect x="4" y="15" width="2" height="11" fill="#cf5539"/>
+        <rect x="26" y="15" width="2" height="9" fill="#e0633f"/>
+        <rect x="4" y="24" width="24" height="2" fill="#c44d35"/>
+        <rect x="4" y="26" width="5" height="5" fill="#8e2f1f"/><rect x="5" y="26" width="3" height="4" fill="#d65c3f"/>
+        <rect x="10" y="26" width="5" height="5" fill="#8e2f1f"/><rect x="11" y="26" width="3" height="4" fill="#d65c3f"/>
+        <rect x="17" y="26" width="5" height="5" fill="#8e2f1f"/><rect x="18" y="26" width="3" height="4" fill="#d65c3f"/>
+        <rect x="23" y="26" width="5" height="5" fill="#8e2f1f"/><rect x="24" y="26" width="3" height="4" fill="#d65c3f"/>
+        <g fill="#1a1210"><rect x="10" y="17" width="2" height="4"/><rect x="19" y="17" width="2" height="4"/><rect x="20" y="15" width="2" height="1"/><rect x="22" y="14" width="1" height="1"/></g>
+        <g fill="#a9a9a9"><rect x="5" y="6" width="22" height="5"/><rect x="4" y="7" width="24" height="3"/><rect x="6" y="3" width="7" height="4"/><rect x="7" y="2" width="5" height="1"/><rect x="11" y="1" width="9" height="6"/><rect x="12" y="0" width="7" height="1"/><rect x="19" y="3" width="7" height="4"/><rect x="20" y="2" width="5" height="1"/><rect x="7" y="10" width="18" height="4"/></g>
+        <g fill="#f4f4f4"><rect x="7" y="3" width="5" height="4"/><rect x="12" y="1" width="7" height="6"/><rect x="20" y="3" width="5" height="4"/><rect x="5" y="7" width="22" height="3"/><rect x="6" y="6" width="20" height="1"/></g>
+        <rect x="8" y="10" width="16" height="3" fill="#ececec"/>
+        <rect x="5" y="9" width="22" height="1" fill="#dadada"/>
+        <g fill="#ffffff"><rect x="8" y="3" width="2" height="1"/><rect x="13" y="1" width="3" height="1"/><rect x="21" y="3" width="2" height="1"/></g>
+        <rect x="0" y="19" width="4" height="3" fill="#8e2f1f"/><rect x="1" y="20" width="3" height="1" fill="#e0633f"/>
+        <rect x="28" y="18" width="4" height="3" fill="#8e2f1f"/><rect x="28" y="19" width="3" height="1" fill="#ea6f4b"/>
+        <rect x="31" y="19" width="6" height="2" fill="#222226"/>
+        <rect x="36" y="17" width="12" height="1" fill="#45454d"/><rect x="37" y="18" width="10" height="3" fill="#222226"/><rect x="38" y="21" width="8" height="1" fill="#141416"/>
+      </g>
+
+      <!-- ================= sous-chef common parts (palette via CSS vars) ================= -->
+      <rect id="s-shadow" x="3" y="28" width="20" height="1" fill="#000000" fill-opacity="0.18"/>
+      <g id="s-body">
+        <rect x="3" y="13" width="20" height="12" style="fill: var(--o)"/>
+        <rect x="4" y="14" width="18" height="10" style="fill: var(--b)"/>
+        <rect x="4" y="14" width="18" height="2" style="fill: var(--l)"/>
+        <rect x="5" y="15" width="4" height="1" style="fill: var(--h)"/>
+        <rect x="4" y="16" width="2" height="8" style="fill: var(--s)"/>
+        <rect x="21" y="16" width="1" height="7" style="fill: var(--s)"/>
+        <rect x="4" y="22" width="18" height="2" style="fill: var(--s)"/>
+        <rect x="4" y="23" width="18" height="1" style="fill: var(--d)"/>
+        <rect x="12" y="16" width="1" height="1" style="fill: var(--k)"/><rect x="19" y="18" width="1" height="1" style="fill: var(--k)"/><rect x="7" y="21" width="1" height="1" style="fill: var(--k)"/><rect x="11" y="19" width="1" height="1" style="fill: var(--k)"/><rect x="18" y="21" width="1" height="1" style="fill: var(--k)"/>
+        <rect x="6" y="18" width="1" height="1" style="fill: var(--m)"/><rect x="14" y="17" width="1" height="1" style="fill: var(--m)"/><rect x="10" y="21" width="1" height="1" style="fill: var(--m)"/><rect x="20" y="20" width="1" height="1" style="fill: var(--m)"/><rect x="16" y="20" width="1" height="1" style="fill: var(--m)"/>
+      </g>
+      <g id="s-legs0">
+        <rect x="4" y="24" width="4" height="4" style="fill: var(--o)"/><rect x="5" y="24" width="2" height="3" style="fill: var(--s)"/><rect x="5" y="24" width="1" height="2" style="fill: var(--b)"/>
+        <rect x="9" y="24" width="4" height="4" style="fill: var(--o)"/><rect x="10" y="24" width="2" height="3" style="fill: var(--s)"/><rect x="10" y="24" width="1" height="2" style="fill: var(--b)"/>
+        <rect x="14" y="24" width="4" height="4" style="fill: var(--o)"/><rect x="15" y="24" width="2" height="3" style="fill: var(--s)"/><rect x="15" y="24" width="1" height="2" style="fill: var(--b)"/>
+        <rect x="19" y="24" width="4" height="4" style="fill: var(--o)"/><rect x="20" y="24" width="2" height="3" style="fill: var(--s)"/><rect x="20" y="24" width="1" height="2" style="fill: var(--b)"/>
+      </g>
+      <g id="s-legsA">
+        <rect x="5" y="24" width="4" height="3" style="fill: var(--o)"/><rect x="6" y="24" width="2" height="2" style="fill: var(--s)"/><rect x="6" y="24" width="1" height="1" style="fill: var(--b)"/>
+        <rect x="9" y="24" width="4" height="4" style="fill: var(--o)"/><rect x="10" y="24" width="2" height="3" style="fill: var(--s)"/><rect x="10" y="24" width="1" height="2" style="fill: var(--b)"/>
+        <rect x="15" y="24" width="4" height="3" style="fill: var(--o)"/><rect x="16" y="24" width="2" height="2" style="fill: var(--s)"/><rect x="16" y="24" width="1" height="1" style="fill: var(--b)"/>
+        <rect x="19" y="24" width="4" height="4" style="fill: var(--o)"/><rect x="20" y="24" width="2" height="3" style="fill: var(--s)"/><rect x="20" y="24" width="1" height="2" style="fill: var(--b)"/>
+      </g>
+      <g id="s-legsB">
+        <rect x="4" y="24" width="4" height="4" style="fill: var(--o)"/><rect x="5" y="24" width="2" height="3" style="fill: var(--s)"/><rect x="5" y="24" width="1" height="2" style="fill: var(--b)"/>
+        <rect x="10" y="24" width="4" height="3" style="fill: var(--o)"/><rect x="11" y="24" width="2" height="2" style="fill: var(--s)"/><rect x="11" y="24" width="1" height="1" style="fill: var(--b)"/>
+        <rect x="14" y="24" width="4" height="4" style="fill: var(--o)"/><rect x="15" y="24" width="2" height="3" style="fill: var(--s)"/><rect x="15" y="24" width="1" height="2" style="fill: var(--b)"/>
+        <rect x="20" y="24" width="4" height="3" style="fill: var(--o)"/><rect x="21" y="24" width="2" height="2" style="fill: var(--s)"/><rect x="21" y="24" width="1" height="1" style="fill: var(--b)"/>
+      </g>
+      <g id="s-armL"><rect x="0" y="18" width="4" height="3" style="fill: var(--o)"/><rect x="1" y="19" width="3" height="1" style="fill: var(--s)"/></g>
+      <g id="s-armR"><rect x="22" y="18" width="4" height="3" style="fill: var(--o)"/><rect x="22" y="19" width="3" height="1" style="fill: var(--b)"/></g>
+      <g id="s-armLup"><rect x="0" y="1" width="3" height="18" style="fill: var(--o)"/><rect x="1" y="2" width="1" height="16" style="fill: var(--s)"/><rect x="1" y="2" width="1" height="1" style="fill: var(--l)"/></g>
+      <g id="s-plate">
+        <rect x="1" y="0" width="20" height="1" fill="#e9e3d6"/><rect x="2" y="1" width="18" height="1" fill="#b9b2a3"/><rect x="2" y="0" width="5" height="1" fill="#ffffff"/>
+        <rect x="6" y="-4" width="1" height="4" fill="#c8b48a"/><rect x="19" y="-4" width="1" height="4" fill="#c8b48a"/>
+        <rect x="7" y="-4" width="12" height="4" fill="#fff6e0"/><rect x="7" y="-1" width="12" height="1" fill="#e8dcc0"/>
+        <rect x="12" y="-4" width="2" height="4" fill="#d9442f"/>
+        <rect x="8" y="-3" width="3" height="1" fill="#8b5530"/><rect x="15" y="-3" width="3" height="1" fill="#8b5530"/><rect x="8" y="-2" width="2" height="1" fill="#b0a089"/><rect x="15" y="-2" width="2" height="1" fill="#b0a089"/>
+      </g>
+
+      <!-- ================= EXPLORE ================= -->
+      <g id="e-hat">
+        <g fill="#a9a9a9"><rect x="9" y="2" width="8" height="1"/><rect x="8" y="3" width="10" height="1"/><rect x="7" y="4" width="12" height="5"/><rect x="8" y="9" width="10" height="6"/></g>
+        <g fill="#f4f4f4"><rect x="9" y="3" width="8" height="1"/><rect x="8" y="4" width="10" height="4"/></g>
+        <rect x="9" y="8" width="8" height="1" fill="#d6d6d6"/>
+        <rect x="9" y="9" width="8" height="5" fill="#ececec"/>
+        <rect x="9" y="13" width="8" height="1" fill="#d0d0d0"/>
+        <g fill="#ffffff"><rect x="9" y="3" width="3" height="1"/><rect x="8" y="4" width="1" height="2"/><rect x="10" y="4" width="1" height="1"/></g>
+        <g fill="#e2e2e2"><rect x="13" y="5" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="15" y="7" width="1" height="1"/></g>
+        <rect x="8" y="11" width="10" height="1" fill="#3a2a24"/>
+        <rect x="8" y="10" width="4" height="3" fill="#b7752f"/><rect x="14" y="10" width="4" height="3" fill="#b7752f"/>
+        <rect x="8" y="12" width="4" height="1" fill="#5a3a20"/><rect x="14" y="12" width="4" height="1" fill="#5a3a20"/>
+        <rect x="9" y="11" width="2" height="1" fill="#7fd0f0"/><rect x="15" y="11" width="2" height="1" fill="#7fd0f0"/>
+        <rect x="9" y="11" width="1" height="1" fill="#ffffff"/><rect x="15" y="11" width="1" height="1" fill="#ffffff"/>
+      </g>
+      <g id="e-face"><g fill="#1a1210"><rect x="8" y="17" width="2" height="3"/><rect x="15" y="17" width="2" height="3"/></g><g fill="#ffffff"><rect x="9" y="17" width="1" height="1"/><rect x="16" y="17" width="1" height="1"/></g><g fill="#e98b98"><rect x="6" y="20" width="2" height="1"/><rect x="17" y="20" width="2" height="1"/></g></g>
+      <g id="e-faceB"><g fill="#1a1210"><rect x="8" y="19" width="2" height="1"/><rect x="15" y="19" width="2" height="1"/></g><g fill="#e98b98"><rect x="6" y="20" width="2" height="1"/><rect x="17" y="20" width="2" height="1"/></g></g>
+      <g id="e-faceD"><g fill="#1a1210"><rect x="8" y="18" width="2" height="2"/><rect x="15" y="18" width="2" height="2"/></g><g fill="#e98b98"><rect x="6" y="20" width="2" height="1"/><rect x="17" y="20" width="2" height="1"/></g></g>
+      <g id="e-ring">
+        <g fill="#5a3a20"><rect x="2" y="0" width="4" height="1"/><rect x="1" y="1" width="6" height="1"/><rect x="0" y="2" width="8" height="4"/><rect x="1" y="6" width="6" height="1"/><rect x="2" y="7" width="4" height="1"/></g>
+        <g fill="#d9a04a"><rect x="2" y="1" width="4" height="1"/><rect x="1" y="2" width="6" height="4"/><rect x="2" y="6" width="4" height="1"/></g>
+        <g fill="#bfe6f5"><rect x="3" y="2" width="2" height="1"/><rect x="2" y="3" width="4" height="2"/><rect x="3" y="5" width="2" height="1"/></g>
+        <rect x="3" y="1" width="2" height="1" fill="#f0c878"/>
+      </g>
+      <g id="e-tool">
+        <use href="#s-armR"/>
+        <g fill="#8b5530"><rect x="25" y="19" width="2" height="1"/><rect x="27" y="18" width="1" height="1"/><rect x="28" y="17" width="1" height="1"/><rect x="29" y="16" width="1" height="1"/></g>
+        <rect x="25" y="20" width="2" height="1" fill="#5a3a20"/>
+        <use href="#e-ring" transform="translate(28 9)"/>
+        <rect x="31" y="11" width="1" height="1" fill="#ffffff"/><rect x="30" y="12" width="1" height="1" fill="#ffffff"/>
+      </g>
+      <g id="e-magEye">
+        <use href="#s-armR"/>
+        <rect x="20" y="19" width="2" height="1" fill="#8b5530"/><rect x="20" y="20" width="2" height="1" fill="#5a3a20"/>
+        <use href="#e-ring" transform="translate(12 14)"/>
+        <rect x="15" y="16" width="2" height="4" fill="#1a1210"/><rect x="14" y="17" width="1" height="2" fill="#1a1210"/><rect x="17" y="17" width="1" height="2" fill="#1a1210"/>
+        <rect x="16" y="17" width="1" height="1" fill="#ffffff"/><rect x="15" y="16" width="1" height="1" fill="#ffffff"/>
+      </g>
+      <g id="e-spark"><rect x="33" y="2" width="1" height="7" fill="#f2c230"/><rect x="30" y="5" width="7" height="1" fill="#f2c230"/><rect x="32" y="4" width="3" height="3" fill="#fff0a8"/><rect x="33" y="5" width="1" height="1" fill="#ffffff"/></g>
+      <g id="e-base0"><use href="#s-body"/><use href="#e-hat"/><use href="#s-armL"/></g>
+      <g id="e-base"><use href="#e-base0"/><use href="#e-tool"/></g>
+      <g id="e-baseC"><use href="#s-body"/><use href="#e-hat"/><use href="#s-armLup"/><use href="#e-tool"/><use href="#s-plate"/></g>
+
+      <g id="e-i1" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-base"/><use href="#s-legs0"/><use href="#e-face"/></g>
+      <g id="e-i2" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 1)"><use href="#e-base"/><use href="#e-face"/></g></g>
+      <g id="e-i4" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-base"/><use href="#s-legs0"/><use href="#e-faceB"/></g>
+      <g id="e-r1" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-base"/><use href="#s-legsA"/><use href="#e-face" transform="translate(2 0)"/></g>
+      <g id="e-r2" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 -1)"><use href="#e-base"/><use href="#e-face" transform="translate(2 0)"/></g></g>
+      <g id="e-r3" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-base"/><use href="#s-legsB"/><use href="#e-face" transform="translate(2 0)"/></g>
+      <g id="e-w1" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-base"/><use href="#s-legs0"/><use href="#e-faceD"/></g>
+      <g id="e-w2" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-base0"/><use href="#s-legs0"/><use href="#e-face"/><use href="#e-magEye"/></g>
+      <g id="e-w3" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-base0"/><use href="#s-legs0"/><use href="#e-face"/><use href="#e-magEye" transform="translate(0 -1)"/></g>
+      <g id="e-w4" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-base0"/><use href="#s-legs0"/><use href="#e-face"/><use href="#e-magEye"/><use href="#e-spark"/></g>
+      <g id="e-c1" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-baseC"/><use href="#s-legsA"/><use href="#e-face"/></g>
+      <g id="e-c2" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 -1)"><use href="#e-baseC"/><use href="#e-face"/></g></g>
+      <g id="e-c3" style="--o:#1d4f4b; --d:#2a7a74; --s:#318e87; --b:#3fa7a0; --l:#5cc0b8; --h:#8ad9d1; --k:#52b8b0; --m:#34938c"><use href="#s-shadow"/><use href="#e-baseC"/><use href="#s-legsB"/><use href="#e-face"/></g>
+
+      <!-- ================= PLAN ================= -->
+      <g id="p-pencilHat"><rect x="16" y="14" width="1" height="1" fill="#f1d8a8"/><rect x="17" y="13" width="1" height="1" fill="#e8b630"/><rect x="18" y="12" width="1" height="1" fill="#e8b630"/><rect x="19" y="11" width="1" height="1" fill="#e8b630"/><rect x="18" y="13" width="1" height="1" fill="#c99a1e"/><rect x="19" y="12" width="1" height="1" fill="#c99a1e"/><rect x="20" y="10" width="1" height="1" fill="#c9ced6"/><rect x="21" y="9" width="1" height="1" fill="#f08f9b"/></g>
+      <g id="p-hat">
+        <g fill="#a9a9a9"><rect x="11" y="4" width="6" height="1"/><rect x="9" y="5" width="10" height="1"/><rect x="8" y="6" width="12" height="1"/><rect x="6" y="7" width="14" height="4"/><rect x="7" y="11" width="12" height="1"/><rect x="8" y="11" width="10" height="4"/></g>
+        <g fill="#f4f4f4"><rect x="11" y="5" width="6" height="1"/><rect x="9" y="6" width="10" height="1"/><rect x="7" y="7" width="12" height="3"/></g>
+        <rect x="7" y="10" width="12" height="1" fill="#dcdcdc"/>
+        <g fill="#ffffff"><rect x="11" y="5" width="3" height="1"/><rect x="9" y="6" width="2" height="1"/><rect x="7" y="7" width="2" height="1"/><rect x="7" y="8" width="1" height="1"/></g>
+        <g fill="#e2e2e2"><rect x="13" y="7" width="1" height="1"/><rect x="16" y="8" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="17" y="6" width="1" height="1"/><rect x="14" y="9" width="1" height="1"/></g>
+        <rect x="9" y="12" width="8" height="2" fill="#ececec"/>
+        <g fill="#d6d6d6"><rect x="10" y="12" width="1" height="2"/><rect x="15" y="12" width="1" height="2"/></g>
+        <rect x="12" y="12" width="2" height="2" fill="#8a6bc7"/><rect x="12" y="12" width="1" height="1" fill="#c3aeea"/>
+      </g>
+      <g id="p-glasses">
+        <g fill="#2a1a14"><rect x="8" y="16" width="2" height="1"/><rect x="7" y="17" width="1" height="3"/><rect x="10" y="17" width="1" height="3"/><rect x="8" y="20" width="2" height="1"/><rect x="15" y="16" width="2" height="1"/><rect x="14" y="17" width="1" height="3"/><rect x="17" y="17" width="1" height="3"/><rect x="15" y="20" width="2" height="1"/><rect x="11" y="17" width="3" height="1"/><rect x="6" y="17" width="1" height="1"/><rect x="18" y="17" width="1" height="1"/></g>
+        <g fill="#d8ecf5"><rect x="8" y="17" width="2" height="1"/><rect x="15" y="17" width="2" height="1"/></g>
+        <g fill="#ffffff"><rect x="9" y="17" width="1" height="1"/><rect x="16" y="17" width="1" height="1"/></g>
+      </g>
+      <g id="p-cheeks" fill="#e98b98"><rect x="4" y="21" width="2" height="1"/><rect x="19" y="21" width="2" height="1"/></g>
+      <g id="p-face"><g fill="#1a1210"><rect x="8" y="18" width="2" height="2"/><rect x="15" y="18" width="2" height="2"/></g><g fill="#ffffff"><rect x="9" y="18" width="1" height="1"/><rect x="16" y="18" width="1" height="1"/></g><use href="#p-glasses"/><use href="#p-cheeks"/></g>
+      <g id="p-faceB"><g fill="#1a1210"><rect x="8" y="19" width="2" height="1"/><rect x="15" y="19" width="2" height="1"/></g><use href="#p-glasses"/><use href="#p-cheeks"/></g>
+      <g id="p-board">
+        <rect x="25" y="12" width="9" height="12" fill="#3a2414"/>
+        <rect x="26" y="13" width="7" height="10" fill="#8b5530"/><rect x="26" y="13" width="7" height="1" fill="#a86a3d"/>
+        <rect x="27" y="14" width="5" height="8" fill="#fff6e0"/><rect x="27" y="21" width="5" height="1" fill="#e9dcc0"/>
+        <rect x="28" y="11" width="3" height="2" fill="#9aa3ad"/><rect x="28" y="11" width="1" height="1" fill="#d0d6dc"/><rect x="29" y="10" width="1" height="1" fill="#6b6f78"/>
+        <g fill="#b0a089"><rect x="27" y="15" width="1" height="1"/><rect x="27" y="17" width="1" height="1"/><rect x="27" y="19" width="1" height="1"/></g>
+      </g>
+      <rect id="p-l1" x="28" y="15" width="3" height="1" fill="#6f55aa"/>
+      <rect id="p-l2" x="28" y="17" width="4" height="1" fill="#6f55aa"/>
+      <rect id="p-l3" x="28" y="19" width="2" height="1" fill="#6f55aa"/>
+      <g id="p-check" fill="#4fa34a"><rect x="28" y="19" width="1" height="1"/><rect x="29" y="20" width="1" height="1"/><rect x="30" y="19" width="1" height="1"/><rect x="31" y="18" width="1" height="1"/></g>
+      <g id="p-pencil"><rect x="0" y="0" width="1" height="1" fill="#2a1a14"/><rect x="1" y="-1" width="1" height="1" fill="#f1d8a8"/><rect x="2" y="-2" width="1" height="1" fill="#e8b630"/><rect x="3" y="-3" width="1" height="1" fill="#e8b630"/><rect x="4" y="-4" width="1" height="1" fill="#c9ced6"/><rect x="5" y="-5" width="1" height="1" fill="#f08f9b"/></g>
+      <g id="p-tool"><use href="#s-armR"/><use href="#p-board"/><use href="#p-l1"/><use href="#p-l2"/></g>
+      <g id="p-base0"><use href="#s-body"/><use href="#p-hat"/><use href="#p-pencilHat"/><use href="#s-armL"/></g>
+      <g id="p-base0W"><use href="#s-body"/><use href="#p-hat"/><use href="#s-armL"/></g>
+      <g id="p-base"><use href="#p-base0"/><use href="#p-tool"/></g>
+      <g id="p-baseC"><use href="#s-body"/><use href="#p-hat"/><use href="#p-pencilHat"/><use href="#s-armLup"/><use href="#p-tool"/><use href="#s-plate"/></g>
+
+      <g id="p-i1" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-base"/><use href="#s-legs0"/><use href="#p-face"/></g>
+      <g id="p-i2" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 1)"><use href="#p-base"/><use href="#p-face"/></g></g>
+      <g id="p-i4" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-base"/><use href="#s-legs0"/><use href="#p-faceB"/></g>
+      <g id="p-r1" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-base"/><use href="#s-legsA"/><use href="#p-face" transform="translate(2 0)"/></g>
+      <g id="p-r2" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 -1)"><use href="#p-base"/><use href="#p-face" transform="translate(2 0)"/></g></g>
+      <g id="p-r3" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-base"/><use href="#s-legsB"/><use href="#p-face" transform="translate(2 0)"/></g>
+      <g id="p-w1" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-base0W"/><use href="#s-legs0"/><use href="#p-faceB"/><use href="#s-armR"/><use href="#p-board"/><use href="#p-l1"/><use href="#p-pencil" transform="translate(31 15)"/></g>
+      <g id="p-w2" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-base0W"/><use href="#s-legs0"/><use href="#p-faceB"/><use href="#s-armR"/><use href="#p-board"/><use href="#p-l1"/><use href="#p-l2"/><use href="#p-pencil" transform="translate(32 17)"/></g>
+      <g id="p-w3" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-base0W"/><use href="#s-legs0"/><use href="#p-faceB"/><use href="#s-armR"/><use href="#p-board"/><use href="#p-l1"/><use href="#p-l2"/><use href="#p-l3"/><use href="#p-pencil" transform="translate(30 19)"/></g>
+      <g id="p-w4" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-base0W"/><use href="#s-legs0"/><use href="#p-face"/><use href="#s-armR"/><use href="#p-board"/><use href="#p-l1"/><use href="#p-l2"/><use href="#p-check"/><use href="#p-pencil" transform="translate(34 12)"/></g>
+      <g id="p-c1" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-baseC"/><use href="#s-legsA"/><use href="#p-face"/></g>
+      <g id="p-c2" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 -1)"><use href="#p-baseC"/><use href="#p-face"/></g></g>
+      <g id="p-c3" style="--o:#3b2766; --d:#5b4391; --s:#6f55aa; --b:#8a6bc7; --l:#a488da; --h:#c3aeea; --k:#9b7ed3; --m:#7a5db8"><use href="#s-shadow"/><use href="#p-baseC"/><use href="#s-legsB"/><use href="#p-face"/></g>
+
+      <!-- ================= GENERAL-PURPOSE ================= -->
+      <g id="u-hat">
+        <g fill="#2a4f8a"><rect x="7" y="3" width="3" height="2"/><rect x="8" y="5" width="3" height="4"/><rect x="16" y="3" width="3" height="2"/><rect x="15" y="5" width="3" height="4"/><rect x="11" y="6" width="4" height="3"/></g>
+        <g fill="#4a7fd0"><rect x="8" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="3"/><rect x="17" y="4" width="1" height="1"/><rect x="16" y="5" width="1" height="3"/><rect x="12" y="7" width="2" height="1"/></g>
+        <g fill="#9cbcf0"><rect x="9" y="5" width="1" height="1"/><rect x="16" y="5" width="1" height="1"/></g>
+        <g fill="#2a4f8a"><rect x="6" y="8" width="14" height="1"/><rect x="5" y="9" width="16" height="6"/></g>
+        <rect x="6" y="9" width="14" height="4" fill="#4a7fd0"/>
+        <g fill="#dfe9f8"><rect x="7" y="9" width="1" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/><rect x="13" y="9" width="1" height="1"/><rect x="15" y="9" width="1" height="1"/><rect x="17" y="9" width="1" height="1"/><rect x="19" y="9" width="1" height="1"/><rect x="8" y="11" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="12" y="11" width="1" height="1"/><rect x="14" y="11" width="1" height="1"/><rect x="16" y="11" width="1" height="1"/><rect x="18" y="11" width="1" height="1"/></g>
+        <g fill="#6a96dc"><rect x="6" y="10" width="14" height="1"/><rect x="6" y="12" width="14" height="1"/></g>
+        <rect x="6" y="13" width="14" height="1" fill="#3a69b5"/>
+      </g>
+      <g id="u-cheeks" fill="#f2876f"><rect x="5" y="20" width="2" height="1"/><rect x="18" y="20" width="2" height="1"/></g>
+      <g id="u-smile" fill="#5a1f14"><rect x="11" y="20" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="12" y="21" width="2" height="1"/></g>
+      <g id="u-face"><g fill="#1a1210"><rect x="8" y="17" width="2" height="3"/><rect x="15" y="17" width="2" height="3"/></g><g fill="#ffffff"><rect x="9" y="17" width="1" height="1"/><rect x="16" y="17" width="1" height="1"/></g><use href="#u-cheeks"/><use href="#u-smile"/></g>
+      <g id="u-faceB"><g fill="#1a1210"><rect x="7" y="19" width="1" height="1"/><rect x="8" y="18" width="2" height="1"/><rect x="10" y="19" width="1" height="1"/><rect x="14" y="19" width="1" height="1"/><rect x="15" y="18" width="2" height="1"/><rect x="17" y="19" width="1" height="1"/></g><use href="#u-cheeks"/><use href="#u-smile"/></g>
+      <g id="u-faceU"><g fill="#1a1210"><rect x="8" y="16" width="2" height="2"/><rect x="15" y="16" width="2" height="2"/></g><g fill="#ffffff"><rect x="9" y="16" width="1" height="1"/><rect x="16" y="16" width="1" height="1"/></g><use href="#u-cheeks"/><rect x="12" y="20" width="2" height="2" fill="#5a1f14"/><rect x="12" y="21" width="2" height="1" fill="#e06a6a"/></g>
+      <g id="u-tool">
+        <use href="#s-armR"/>
+        <rect x="25" y="11" width="2" height="9" fill="#c8874f"/><rect x="26" y="11" width="1" height="9" fill="#8b5530"/>
+        <g fill="#8b5530"><rect x="24" y="3" width="4" height="1"/><rect x="23" y="4" width="6" height="6"/><rect x="24" y="10" width="4" height="1"/></g>
+        <rect x="24" y="4" width="4" height="6" fill="#e3a76d"/>
+        <rect x="25" y="5" width="2" height="4" fill="#c8874f"/>
+        <rect x="24" y="4" width="1" height="2" fill="#f2c896"/>
+      </g>
+      <g id="u-armRup"><rect x="23" y="1" width="3" height="18" style="fill: var(--o)"/><rect x="24" y="2" width="1" height="16" style="fill: var(--b)"/><rect x="24" y="2" width="1" height="1" style="fill: var(--l)"/></g>
+      <g id="u-jt"><rect x="0" y="2" width="5" height="3" fill="#d9442f"/><rect x="1" y="1" width="3" height="1" fill="#3f8f3a"/><rect x="2" y="0" width="1" height="1" fill="#3f8f3a"/><rect x="1" y="4" width="3" height="1" fill="#a82c1f"/><rect x="1" y="2" width="1" height="1" fill="#f6a08f"/></g>
+      <g id="u-jc"><rect x="3" y="0" width="2" height="1" fill="#4fa34a"/><rect x="2" y="1" width="2" height="2" fill="#ec8a2c"/><rect x="1" y="3" width="2" height="1" fill="#d9741c"/><rect x="0" y="4" width="1" height="1" fill="#d9741c"/></g>
+      <g id="u-jo"><rect x="2" y="0" width="1" height="1" fill="#7cc35a"/><rect x="1" y="1" width="3" height="3" fill="#a774c0"/><rect x="0" y="2" width="5" height="2" fill="#a774c0"/><rect x="1" y="2" width="1" height="1" fill="#d6bde3"/><rect x="2" y="4" width="1" height="1" fill="#e9e3d6"/></g>
+      <g id="u-base0"><use href="#s-body"/><use href="#u-hat"/><use href="#s-armL"/></g>
+      <g id="u-baseJ"><use href="#s-body"/><use href="#u-hat"/></g>
+      <g id="u-base"><use href="#u-base0"/><use href="#u-tool"/></g>
+      <g id="u-baseC"><use href="#s-body"/><use href="#u-hat"/><use href="#s-armLup"/><use href="#u-tool"/><use href="#s-plate"/></g>
+
+      <g id="u-i1" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-base"/><use href="#s-legs0"/><use href="#u-face"/></g>
+      <g id="u-i2" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 1)"><use href="#u-base"/><use href="#u-face"/></g></g>
+      <g id="u-i4" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-base"/><use href="#s-legs0"/><use href="#u-faceB"/></g>
+      <g id="u-r1" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-base"/><use href="#s-legsA"/><use href="#u-face" transform="translate(2 0)"/></g>
+      <g id="u-r2" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 -1)"><use href="#u-base"/><use href="#u-face" transform="translate(2 0)"/></g></g>
+      <g id="u-r3" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-base"/><use href="#s-legsB"/><use href="#u-face" transform="translate(2 0)"/></g>
+      <g id="u-w1" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-baseJ"/><use href="#s-legs0"/><use href="#u-faceU"/><use href="#s-armLup"/><use href="#s-armR"/><use href="#u-jt" transform="translate(0 -4)"/><use href="#u-jc" transform="translate(6 -8)"/><use href="#u-jo" transform="translate(15 -8)"/></g>
+      <g id="u-w2" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-baseJ"/><use href="#s-legs0"/><use href="#u-faceU"/><use href="#s-armL"/><use href="#u-armRup"/><use href="#u-jt" transform="translate(6 -8)"/><use href="#u-jc" transform="translate(15 -8)"/><use href="#u-jo" transform="translate(21 -4)"/></g>
+      <g id="u-w3" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-baseJ"/><use href="#s-legs0"/><use href="#u-faceU"/><use href="#s-armLup"/><use href="#u-armRup"/><use href="#u-jt" transform="translate(15 -8)"/><use href="#u-jc" transform="translate(21 -4)"/><use href="#u-jo" transform="translate(0 -4)"/></g>
+      <g id="u-w4" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-baseJ"/><use href="#s-legs0"/><use href="#u-faceU"/><use href="#s-armLup"/><use href="#u-armRup"/><use href="#u-jt" transform="translate(21 -4)"/><use href="#u-jc" transform="translate(0 -4)"/><use href="#u-jo" transform="translate(6 -8)"/></g>
+      <g id="u-c1" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-baseC"/><use href="#s-legsA"/><use href="#u-face"/></g>
+      <g id="u-c2" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#s-legs0"/><g transform="translate(0 -1)"><use href="#u-baseC"/><use href="#u-face"/></g></g>
+      <g id="u-c3" style="--o:#6b4a0f; --d:#a8761a; --s:#c8921f; --b:#e9b83c; --l:#f5d064; --h:#fbe79a; --k:#f2c84f; --m:#d1a02c"><use href="#s-shadow"/><use href="#u-baseC"/><use href="#s-legsB"/><use href="#u-face"/></g>
+    </defs>
+  </svg>
+
+  <!-- header -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; color: #fff6e0; padding: 0 8px">
+    <div>
+      <div style="font-family: 'Press Start 2P', monospace; font-size: 11px; color: #f5c86a">УРОВЕНЬ 3 И ДАЛЬШЕ</div>
+      <div style="font-size: 34px; font-weight: 700; margin-top: 8px">Су-шефы: субагенты на кухне</div>
+    </div>
+    <div style="font-size: 15px; color: #f1dfb6; text-align: right; line-height: 1.4">Тот же вышитый стиль, около ¾ размера шефа<br>Своя палитра, свой головной убор, свой инструмент и характер</div>
+  </div>
+
+  <!-- size comparison -->
+  <div style="display: flex; align-items: flex-end; justify-content: center; gap: 56px; padding: 18px 24px 14px; border: 4px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 48px 48px; margin: 0 8px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <svg role="img" aria-label="Шеф-повар" viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges"><use href="#ch-full"/></svg>
+      <span style="background: #120a07; color: #fff6e0; font-size: 15px; font-weight: 600; padding: 3px 10px">Шеф (ты)</span>
+    </div>
+    <div style="width: 4px; align-self: stretch; background: #c8874f"></div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <svg role="img" aria-label="Су-шеф Разведчик" viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges"><use href="#e-i1"/></svg>
+      <span style="background: #1d4f4b; color: #fff6e0; font-size: 15px; font-weight: 600; padding: 3px 10px">Разведчик</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <svg role="img" aria-label="Су-шеф Планировщик" viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges"><use href="#p-i1"/></svg>
+      <span style="background: #3b2766; color: #fff6e0; font-size: 15px; font-weight: 600; padding: 3px 10px">Планировщик</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <svg role="img" aria-label="Су-шеф Мастер на все руки" viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges"><use href="#u-i1"/></svg>
+      <span style="background: #6b4a0f; color: #fff6e0; font-size: 15px; font-weight: 600; padding: 3px 10px">Мастер на все руки</span>
+    </div>
+  </div>
+
+  <!-- ================= BAND: EXPLORE ================= -->
+  <div style="margin: 0 8px; background: #fff6e0; border: 4px solid #120a07; box-shadow: 0 6px 0 #120a07; display: flex">
+    <div style="width: 10px; background: #3fa7a0; flex-shrink: 0"></div>
+    <div style="flex: 1; padding: 14px; display: flex; gap: 14px">
+      <div style="width: 250px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+          <div><div style="font-size: 26px; font-weight: 700; line-height: 1.05">Разведчик</div><div style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: #1d4f4b; margin-top: 6px">EXPLORE</div></div>
+          <div style="background: #e8b630; border: 3px solid #120a07; font-family: 'Press Start 2P', monospace; font-size: 10px; padding: 6px 8px; flex-shrink: 0">10 ◆</div>
+        </div>
+        <div style="font-size: 15px; line-height: 1.3"><b>Характер:</b> любопытный, глаза с бликом и румянец. Латунные гогглы на узком колпаке, лупа в руке. Только смотрит и ищет.</div>
+        <div style="font-size: 14px; line-height: 1.3; background: #2a1a14; color: #fff6e0; padding: 8px 10px"><span style="color: #f5c86a; font-weight: 700">В реальности:</span> субагент Explore быстро ищет и читает файлы, ничего в них не меняя.</div>
+      </div>
+      <!-- idle -->
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Покой</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">idle · 1.6 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-i1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-i2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-i1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-i4"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 1.6s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-i1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-i2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-i1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-i4"/></svg></div></div>
+        </div>
+      </div>
+      <!-- run -->
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Бег → (← зеркало)</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">run · 0.4 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-r1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-r2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-r3"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-r2"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 0.4s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-r1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-r2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-r3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-r2"/></svg></div></div>
+        </div>
+      </div>
+      <!-- work -->
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Работа: смотрит в лупу</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">work · 1.2 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-w1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-w2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-w3"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-w4"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 1.2s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-w1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-w2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-w3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-w4"/></svg></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BAND: PLAN ================= -->
+  <div style="margin: 0 8px; background: #fff6e0; border: 4px solid #120a07; box-shadow: 0 6px 0 #120a07; display: flex">
+    <div style="width: 10px; background: #8a6bc7; flex-shrink: 0"></div>
+    <div style="flex: 1; padding: 14px; display: flex; gap: 14px">
+      <div style="width: 250px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+          <div><div style="font-size: 26px; font-weight: 700; line-height: 1.05">Планировщик</div><div style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: #3b2766; margin-top: 6px">PLAN</div></div>
+          <div style="background: #e8b630; border: 3px solid #120a07; font-family: 'Press Start 2P', monospace; font-size: 10px; padding: 6px 8px; flex-shrink: 0">15 ◆</div>
+        </div>
+        <div style="font-size: 15px; line-height: 1.3"><b>Характер:</b> мечтательный умник: круглые очки с бликом, румянец, пышный колпак-грибок набок с карандашом за лентой. Расписывает шаги, сам ничего не трогает.</div>
+        <div style="font-size: 14px; line-height: 1.3; background: #2a1a14; color: #fff6e0; padding: 8px 10px"><span style="color: #f5c86a; font-weight: 700">В реальности:</span> субагент Plan изучает задачу и собирает материал для плана, ничего не правя.</div>
+      </div>
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Покой</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">idle · 1.6 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-i1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-i2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-i1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-i4"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 1.6s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-i1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-i2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-i1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-i4"/></svg></div></div>
+        </div>
+      </div>
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Бег → (← зеркало)</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">run · 0.48 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-r1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-r2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-r3"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-r2"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 0.48s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-r1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-r2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-r3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-r2"/></svg></div></div>
+        </div>
+      </div>
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Работа: пишет план</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">work · 1.4 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-w1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-w2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-w3"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-w4"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 1.4s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-w1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-w2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-w3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-w4"/></svg></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BAND: GENERAL ================= -->
+  <div style="margin: 0 8px; background: #fff6e0; border: 4px solid #120a07; box-shadow: 0 6px 0 #120a07; display: flex">
+    <div style="width: 10px; background: #e9b83c; flex-shrink: 0"></div>
+    <div style="flex: 1; padding: 14px; display: flex; gap: 14px">
+      <div style="width: 250px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+          <div><div style="font-size: 26px; font-weight: 700; line-height: 1.05">Мастер на все руки</div><div style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: #6b4a0f; margin-top: 6px">GENERAL-PURPOSE</div></div>
+          <div style="background: #e8b630; border: 3px solid #120a07; font-family: 'Press Start 2P', monospace; font-size: 10px; padding: 6px 8px; flex-shrink: 0">25 ◆</div>
+        </div>
+        <div style="font-size: 15px; line-height: 1.3"><b>Характер:</b> весёлый трудяга с улыбкой. Платок в клетку с узлом-ушками и деревянная ложка. Жонглирует сразу несколькими делами.</div>
+        <div style="font-size: 14px; line-height: 1.3; background: #2a1a14; color: #fff6e0; padding: 8px 10px"><span style="color: #f5c86a; font-weight: 700">В реальности:</span> субагент общего назначения ведёт многошаговую задачу и может и читать, и менять файлы.</div>
+      </div>
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Покой</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">idle · 1.6 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-i1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-i2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-i1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-i4"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 1.6s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-i1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-i2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-i1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-i4"/></svg></div></div>
+        </div>
+      </div>
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Бег → (← зеркало)</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">run · 0.44 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-r1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-r2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-r3"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-r2"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 0.44s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-r1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-r2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-r3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-r2"/></svg></div></div>
+        </div>
+      </div>
+      <div style="width: 298px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 700">Работа: жонглирует делами</span><span style="font-family: 'Press Start 2P', monospace; font-size: 8px; color: #8b5530">work · 0.8 с</span></div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 162px">
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-w1"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-w2"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-w3"/></svg></div>
+            <div style="height: 76px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 8px 8px"><svg viewBox="0 -9 40 38" width="80" height="76" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-w4"/></svg></div>
+          </div>
+          <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 0.8s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-w1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-w2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-w3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-w4"/></svg></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- shared: return with summary -->
+  <div style="margin: 6px 8px 0; background: #8b5530; border: 4px solid #120a07; box-shadow: inset 0 4px 0 #c8874f, 0 6px 0 #120a07; padding: 16px 20px; display: flex; gap: 24px; align-items: center; color: #fff6e0">
+    <div style="width: 330px; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'Press Start 2P', monospace; font-size: 10px; color: #f5c86a">ОБЩАЯ · return · 0.48 с</div>
+      <div style="font-size: 24px; font-weight: 700">Возвращается со сводкой</div>
+      <div style="font-size: 15px; line-height: 1.35; color: #f1dfb6">Вся грязная работа осталась на его столе. Шефу он приносит одну тарелку со свитком-итогом.</div>
+    </div>
+    <div style="display: flex; gap: 14px">
+      <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 0.48s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-c1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-c2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-c3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#e-c2"/></svg></div></div>
+      <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 0.48s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-c1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-c2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-c3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#p-c2"/></svg></div></div>
+      <div style="width: 120px; height: 114px; overflow: hidden; border: 3px solid #120a07; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 24px 24px"><div style="display: flex; width: 480px; height: 114px; animation: chefStrip 0.48s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-c1"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-c2"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-c3"/></svg><svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" aria-hidden="true"><use href="#u-c2"/></svg></div></div>
+    </div>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.3">
+      <div style="background: #2a1a14; padding: 8px 10px"><b style="color: #f5c86a">◆ Не бесплатно.</b> Каждый вызов стоит монет, ради одной луковицы звать невыгодно.</div>
+      <div style="background: #2a1a14; padding: 8px 10px"><b style="color: #f5c86a">✕ Без цепочек.</b> Су-шеф не может позвать своего су-шефа.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"play":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const play = this.props.play ?? true;
+    return { playState: play ? 'running' : 'paused' };
+  }
+}
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@ import { marked } from 'marked';
 
 /**
  * Cards are Markdown files with YAML-ish front matter under /content/cards.
- * Front matter keys: title, icon, reality (the "in reality" line).
+ * Front matter keys: title, icon (name of a pixel icon in public/assets/ui), reality (the "in reality" line).
  */
 const files = import.meta.glob('@content/cards/*.md', { eager: true, query: '?raw', import: 'default' }) as Record<
   string,
@@ -47,6 +47,11 @@ export function getCard(id: string): Card | undefined {
   return cards.get(id);
 }
 
+/** `icon` in the front matter names a pixel icon from the design canvas: assets/ui/<icon>.svg */
+export function iconHtml(icon: string): string {
+  return /^[a-z0-9-]+$/.test(icon) ? `<img src="assets/ui/${icon}.svg" alt="">` : icon;
+}
+
 export function renderCard(id: string): HTMLElement {
   const card = getCard(id);
   const wrap = document.createElement('div');
@@ -55,7 +60,7 @@ export function renderCard(id: string): HTMLElement {
     return wrap;
   }
   wrap.innerHTML = `
-    <div class="card-icon" aria-hidden="true">${card.icon}</div>
+    <div class="card-icon" aria-hidden="true">${iconHtml(card.icon)}</div>
     <h2>${card.title}</h2>
     <div class="card-body">${card.bodyHtml}</div>
     <p class="card-reality"><strong>В реальности:</strong> ${card.reality}</p>

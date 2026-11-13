@@ -35,6 +35,26 @@ export function payoutForWrongDish(cfg: EconomyConfig): Payout {
   return { reward: 0, tip: 0, penalty: 0, total: 0, happy: false };
 }
 
+/** What a shift brought in, as shown on the end-of-shift screen. */
+export interface Ledger {
+  orders: number;
+  tips: number;
+  penalties: number;
+}
+
+export function emptyLedger(): Ledger {
+  return { orders: 0, tips: 0, penalties: 0 };
+}
+
+export function record(ledger: Ledger, payout: Payout): Ledger {
+  return { orders: ledger.orders + payout.reward, tips: ledger.tips + payout.tip, penalties: ledger.penalties + payout.penalty };
+}
+
+/** A shift never costs the player coins they already had. */
+export function ledgerTotal(ledger: Ledger): number {
+  return Math.max(0, ledger.orders + ledger.tips - ledger.penalties);
+}
+
 export function applyPayout(wallet: number, payout: Payout): number {
   return Math.max(0, wallet + payout.total);
 }

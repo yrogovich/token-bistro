@@ -7,6 +7,9 @@ export const ITEM_SPRITES = [
   'tomato_cut', 'rest', 'scroll', 'bubble', 'note',
 ] as const;
 
+/** Tools from the shop (icons of the Shop board, tools/build-icons.mjs). */
+export const TOOL_SPRITES = ['broom', 'note'] as const;
+
 /** Chef sheet: 48×42 art px at 3× = 144×126 per frame, 4 frames per row. */
 export const CHEF_FRAME = { width: 144, height: 126 };
 
@@ -47,6 +50,8 @@ export class BootScene extends Phaser.Scene {
       });
     }
     for (const name of ITEM_SPRITES) this.load.image(`item-${name}`, `assets/items/${name}.png`);
+    // Shop tools standing in the kitchen: 16×16 art px at the scene's 3×.
+    for (const name of TOOL_SPRITES) this.load.svg(`tool-${name}`, `assets/ui/${name}.svg`, { width: 48, height: 48 });
   }
 
   create(): void {

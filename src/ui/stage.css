@@ -298,9 +298,22 @@ body {
   box-sizing: border-box;
 }
 
+.hud-ticket .patience[hidden] {
+  display: none;
+}
+
 .hud-ticket .patience .bar {
   height: 100%;
+  width: 100%;
   background: #4fa34a;
+}
+
+.hud-ticket .patience .bar[data-level='warn'] {
+  background: var(--yellow);
+}
+
+.hud-ticket .patience .bar[data-level='low'] {
+  background: var(--red);
 }
 
 .hud-ticket .row {
@@ -366,4 +379,70 @@ body {
   font-size: 10px;
   padding: 6px 8px;
   border: 3px solid var(--ink);
+}
+
+/* "What do I do now?" label above the bouncing marker */
+.hud-hint {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  border: 3px solid var(--gold);
+  color: var(--cream);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 4px 9px 4px 5px;
+  white-space: nowrap;
+}
+
+.hud-hint[hidden] {
+  display: none;
+}
+
+.hud-hint kbd {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  background: var(--cream);
+  color: var(--ink);
+  padding: 5px 6px;
+  border-bottom: 3px solid var(--wood);
+}
+
+/* coins earned / lost, floating up from the wallet */
+.hud-coins {
+  position: relative;
+}
+
+.hud-pop {
+  position: absolute;
+  left: 44px;
+  top: -26px;
+  font-family: var(--font-pixel);
+  font-size: 14px;
+  color: var(--gold);
+  text-shadow: 0 3px 0 var(--ink);
+  animation: hud-pop 1.4s steps(7) forwards;
+}
+
+.hud-pop.loss {
+  color: #ff7a63;
+}
+
+.hud-pop[hidden] {
+  display: none;
+}
+
+@keyframes hud-pop {
+  from {
+    transform: translateY(12px);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
 }

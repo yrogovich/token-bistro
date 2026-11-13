@@ -31,3 +31,14 @@ describe('patience + economy', () => {
     expect(applyPayout(20, payout)).toBe(15);
   });
 });
+
+describe('shift ledger', () => {
+  it('adds up orders, tips and penalties; a bad shift never goes below zero', async () => {
+    const { emptyLedger, ledgerTotal, record } = await import('@/rules/economy');
+    let l = record(emptyLedger(), payoutForDelivered(startPatience(90), cfg));
+    l = record(l, payoutForExpired(cfg));
+    expect(l).toEqual({ orders: 12, tips: 8, penalties: 5 });
+    expect(ledgerTotal(l)).toBe(15);
+    expect(ledgerTotal(record(emptyLedger(), payoutForExpired(cfg)))).toBe(0);
+  });
+});

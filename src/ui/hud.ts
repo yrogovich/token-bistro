@@ -14,6 +14,8 @@ export interface TicketView {
   customer: string;
   /** not read yet: the fields stay hidden until the chef walks to the window */
   unread: boolean;
+  /** it was read before and then swept off the table: the chef forgot it */
+  forgotten?: boolean;
   vague: boolean;
   who: string | null;
   what: string;
@@ -35,12 +37,19 @@ export class Hud {
   private ticket!: HTMLElement;
   private bubble!: HTMLElement;
   private bubbleTimer: number | undefined;
+  private hint!: HTMLElement;
+  private hintText = '';
+  /** where the hint marker and its label are, so labels under them fade like they do under the chef */
+  private hintBox: { x: number; y: number; w: number; h: number } | null = null;
+  private pop!: HTMLElement;
+  /** 0..1 of the current customer's patience; null = no timer, the bar is hidden */
+  private patience: number | null = null;
   private stage = { width: 1280, height: 800 };
   /** labels that fade when the chef walks behind them */
   private fadeable: HTMLElement[] = [];
 
   /** Build the HUD for a level. Safe to call again on restart. */
-  mount(level: Level): void {
+  mount(level: Level, opts: { coins?: number; labels?: Record<string, string> } = {}): void {
     this.root.replaceChildren();
     this.stage = level.stage;
     this.fadeable = [];
@@ -57,7 +66,7 @@ export class Hud {
 
     for (const s of level.stations) {
       if (s.label) {
-        const label = el('div', `hud-label${s.label.small ? ' small' : ''}`, s.label.text);
+        const label = el('div', `hud-label${s.label.small ? ' small' : ''}`, opts.labels?.[s.id] ?? s.label.text);
         label.style.left = `${s.label.x}px`;
         label.style.top = `${s.label.y}px`;
         this.root.append(label);
@@ -95,7 +104,18 @@ export class Hud {
     this.bubble.hidden = true;
     this.root.append(this.bubble);
 
-    this.setCoins(level.economy.startingWallet);
+    this.hint = el('div', 'hud-hint');
+    this.hint.hidden = true;
+    this.hintText = '';
+    this.hintBox = null;
+    this.root.append(this.hint);
+
+    this.pop = el('div', 'hud-pop');
+    this.pop.hidden = true;
+    coins.append(this.pop);
+
+    this.patience = null;
+    this.setCoins(opts.coins ?? level.economy.startingWallet);
     this.setUnhappy(0);
   }
 
@@ -108,14 +128,61 @@ export class Hud {
     const field = (label: string, value: string | null) =>
       `<span class="k">${label}</span><span${value === null ? ' class="blank"' : ''}>${value ?? '???'}</span>`;
     const body = view.unread
-      ? '<div class="unread">Новый заказ. Прочитай билет у окна.</div>'
+      ? `<div class="unread">${view.forgotten ? 'Шеф забыл заказ. Перечитай билет у окна.' : 'Новый заказ. Прочитай билет у окна.'}</div>`
       : `<div class="fields">${field('КТО', view.who)}${field('ЧТО', view.what)}${field('КАК', view.how)}</div>`;
     this.ticket.classList.toggle('vague', view.vague && !view.unread);
     this.ticket.innerHTML =
-      '<div class="patience"><div class="bar" style="width: 100%"></div></div>' +
+      '<div class="patience"><div class="bar"></div></div>' +
       `<div class="row"><div class="portrait"><div style="background-image: url(assets/customers/${view.customer}.png)"></div></div>${body}</div>` +
       (view.vague && !view.unread ? '<div class="stamp">РАСПЛЫВЧАТО</div>' : '');
     this.ticket.hidden = false;
+    this.setPatience(this.patience);
+  }
+
+  /** The patience bar on the ticket. null hides it (timer switched off). */
+  setPatience(fraction: number | null): void {
+    this.patience = fraction;
+    const track = this.ticket.querySelector<HTMLElement>('.patience');
+    const bar = track?.querySelector<HTMLElement>('.bar');
+    if (!track || !bar) return;
+    track.hidden = fraction === null;
+    if (fraction === null) return;
+    // steps of 2%: the bar moves in pixels, not in a smooth slide
+    bar.style.width = `${Math.ceil(fraction * 50) * 2}%`;
+    bar.dataset.level = fraction > 0.5 ? 'ok' : fraction > 0.25 ? 'warn' : 'low';
+  }
+
+  /** "What do I do now?" label above the marker the scene draws. null hides it. */
+  setHint(text: string | null, at?: Point): void {
+    if (!text || !at) {
+      if (!this.hint.hidden) this.hint.hidden = true;
+      this.hintBox = null;
+      return;
+    }
+    if (text !== this.hintText) {
+      this.hintText = text;
+      this.hint.innerHTML = `<kbd>E</kbd>${text}`;
+    }
+    this.hint.hidden = false;
+    const half = this.hint.offsetWidth / 2;
+    const x = Math.max(8 + half, Math.min(this.stage.width - 8 - half, at.x));
+    this.hint.style.left = `${Math.round(x - half)}px`;
+    const top = Math.max(8, at.y - this.hint.offsetHeight);
+    this.hint.style.top = `${Math.round(top)}px`;
+    // the label plus the arrow below it
+    this.hintBox = { x: x - half, y: top, w: half * 2, h: this.hint.offsetHeight + 40 };
+  }
+
+  /** Coins earned or lost just now, floating up from the wallet. */
+  popCoins(delta: number): void {
+    if (delta === 0) return;
+    this.pop.textContent = delta > 0 ? `+${delta}` : `−${-delta}`;
+    this.pop.classList.toggle('loss', delta < 0);
+    this.pop.hidden = false;
+    // restart the CSS animation
+    this.pop.style.animation = 'none';
+    void this.pop.offsetWidth;
+    this.pop.style.animation = '';
   }
 
   setTable(used: number, capacity: number, status: TableStatus): void {
@@ -140,12 +207,15 @@ export class Hud {
    * Fade whatever overlaps his sprite box (stage px).
    */
   avoid(box: { x: number; y: number; w: number; h: number }): void {
+    const boxes = this.hintBox ? [box, this.hintBox] : [box];
     for (const node of this.fadeable) {
-      const hit =
-        node.offsetLeft < box.x + box.w &&
-        node.offsetLeft + node.offsetWidth > box.x &&
-        node.offsetTop < box.y + box.h &&
-        node.offsetTop + node.offsetHeight > box.y;
+      const hit = boxes.some(
+        (b) =>
+          node.offsetLeft < b.x + b.w &&
+          node.offsetLeft + node.offsetWidth > b.x &&
+          node.offsetTop < b.y + b.h &&
+          node.offsetTop + node.offsetHeight > b.y,
+      );
       if (node.classList.contains('dim') !== hit) node.classList.toggle('dim', hit);
     }
   }

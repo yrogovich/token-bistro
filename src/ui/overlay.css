@@ -83,3 +83,394 @@
   font-size: 18px;
   color: var(--sand);
 }
+
+.card .card-icon img {
+  width: 64px;
+  height: 64px;
+  display: block;
+}
+
+/* ---------- End of shift: shop (design canvas "После уровня — магазин и карточка") ---------- */
+
+.shop {
+  position: absolute;
+  inset: 0;
+  background: #6dbb4a;
+  color: var(--wall);
+  overflow: hidden;
+}
+
+.shop .px {
+  font-family: var(--font-pixel);
+}
+
+.shop-bg {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: 1278px;
+  height: 798px;
+}
+
+.shop-sign {
+  position: absolute;
+  left: 558px;
+  top: 93px;
+  width: 168px;
+  text-align: center;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--wood-dark);
+  letter-spacing: 1px;
+}
+
+.shop-head,
+.shop-wallet {
+  position: absolute;
+  top: 18px;
+  background: var(--wood);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 4px 0 var(--wood-light), 0 6px 0 var(--ink);
+  color: var(--cream);
+}
+
+.shop-head {
+  left: 24px;
+  padding: 10px 16px;
+}
+
+.shop-head .num,
+.shop-reveal .num {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+}
+
+.shop-head .num {
+  color: var(--gold);
+}
+
+.shop-head .title {
+  font-size: 26px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.shop-wallet {
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px 10px 12px;
+  font-family: var(--font-pixel);
+  font-size: 18px;
+}
+
+.shop-wallet img {
+  width: 30px;
+  height: 30px;
+}
+
+.shop-results,
+.shop-item,
+.shop-reveal {
+  box-sizing: border-box;
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 -4px 0 #e9dcc0, 0 6px 0 var(--ink);
+}
+
+.shop-results {
+  position: absolute;
+  left: 24px;
+  top: 300px;
+  width: 290px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shop-results .top,
+.shop-results .total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.shop-results .h,
+.shop-list .h {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.shop-results .stars {
+  display: flex;
+  gap: 2px;
+}
+
+.shop-results .stars img {
+  width: 32px;
+  height: 32px;
+}
+
+.shop-results .stars img.off {
+  opacity: 0.2;
+}
+
+.shop-results .rows {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 6px;
+  font-size: 17px;
+}
+
+.shop-results .rows .px {
+  font-size: 13px;
+}
+
+.shop-results .rule {
+  height: 4px;
+  background: #e3b07c;
+}
+
+.shop-results .total {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.shop-results .total .px {
+  font-size: 15px;
+}
+
+.shop-results .sub {
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b3523;
+  margin-top: 4px;
+}
+
+.shop-results .faces {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.shop-results .faces .px {
+  font-size: 10px;
+  margin-left: 4px;
+  color: var(--wood);
+}
+
+.shop-results .faces .px.bad {
+  color: #b5321f;
+}
+
+.shop .face {
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  background: #bfe6f5;
+  border: 3px solid var(--wood-light);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shop .face.sad {
+  background: #f6c9c0;
+  border-color: #b5321f;
+}
+
+/* head of the first "wait" frame, as on the ticket, at 2× (sheet 112×144 art px) */
+.shop .face div {
+  width: 36px;
+  height: 34px;
+  flex-shrink: 0;
+  background-size: 224px 288px;
+  background-position: -10px -78px;
+  image-rendering: pixelated;
+}
+
+.shop-list {
+  position: absolute;
+  left: 338px;
+  top: 300px;
+  width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shop-list .h {
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.shop-item {
+  padding: 12px 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.shop-item.owned {
+  border-color: #2f6e2c;
+}
+
+.shop-item .icon {
+  width: 76px;
+  height: 76px;
+  box-sizing: border-box;
+  background: var(--sand);
+  border: 3px solid var(--wood-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.shop-item .icon img {
+  width: 64px;
+  height: 64px;
+}
+
+.shop-item .text {
+  flex: 1;
+}
+
+.shop-item .name {
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.shop-item .cmd {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: var(--wood);
+}
+
+.shop-item .blurb {
+  font-size: 16px;
+  margin-top: 4px;
+}
+
+.shop-buy {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  background: #e8b630;
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 -5px 0 #b07f17, inset 0 3px 0 #fbe08a;
+  padding: 12px 14px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.shop-buy img {
+  width: 20px;
+  height: 20px;
+}
+
+.shop-buy:disabled {
+  cursor: default;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.shop-buy.done,
+.shop-next {
+  background: #4fa34a;
+  color: var(--cream);
+  box-shadow: inset 0 -5px 0 #2f6e2c, inset 0 3px 0 var(--green);
+}
+
+.shop-buy.done {
+  font-size: 12px;
+  filter: none;
+  opacity: 1;
+}
+
+.shop-buy:not(:disabled):hover,
+.shop-buy:not(:disabled):focus-visible {
+  background: var(--gold);
+  outline: none;
+}
+
+.shop-reveal {
+  position: absolute;
+  left: 924px;
+  top: 214px;
+  width: 330px;
+  box-shadow: inset 0 -4px 0 #e9dcc0, 0 6px 0 var(--ink), 8px 8px 0 #e8b630;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: rotate(1.2deg);
+}
+
+.shop-reveal .num {
+  color: var(--wood);
+}
+
+.shop-reveal .burst {
+  height: 92px;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, #fbe9a0 0 10deg, var(--sand) 10deg 20deg);
+  border: 3px solid var(--wood-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shop-reveal .burst img {
+  width: 80px;
+  height: 80px;
+}
+
+.shop-reveal .name {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.shop-reveal .body {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.shop-reveal .body p {
+  margin: 0 0 6px;
+}
+
+.shop-reveal .reality {
+  background: var(--wall);
+  color: var(--cream);
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.shop-reveal .reality b {
+  color: var(--gold);
+}
+
+.shop-next {
+  position: absolute;
+  right: 24px;
+  top: 726px;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 -5px 0 #2f6e2c, inset 0 3px 0 var(--green), 0 5px 0 var(--ink);
+  padding: 14px 18px;
+  cursor: pointer;
+}
+
+.shop-next:hover,
+.shop-next:focus-visible {
+  background: #5fb85a;
+  outline: none;
+}
