@@ -4,7 +4,7 @@
  * Pure functions, no Phaser: these are the rules the game and the tests share.
  */
 
-export type SlotKind = 'ingredient' | 'chopped' | 'leftover' | 'ticket' | 'clarification' | 'dish' | 'rules' | 'note';
+export type SlotKind = 'ingredient' | 'chopped' | 'leftover' | 'ticket' | 'clarification' | 'dish' | 'plate' | 'rules' | 'note';
 
 export interface Slot {
   kind: SlotKind;

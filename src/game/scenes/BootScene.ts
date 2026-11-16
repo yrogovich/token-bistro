@@ -2,10 +2,11 @@ import Phaser from 'phaser';
 
 /** Sprites exported from the design canvas into public/assets (see docs/art.md). */
 export const ITEM_SPRITES = [
-  'tomato', 'onion', 'carrot', 'cheese', 'potato', 'lettuce',
+  'tomato', 'cucumber', 'bread', 'sausage',
   'plate', 'salad', 'soup', 'pot_empty', 'pot_boil', 'pot_done',
   'tomato_cut', 'rest', 'scroll', 'bubble', 'note',
   'scraps', 'crumpled', 'bubble_flat', 'plates_1', 'plates_2', 'plates_3', 'dirty_1', 'dirty_3',
+  'cucumber_cut', 'sausage_cut', 'plate_bread', 'sandwich', 'salad_cucumber',
 ] as const;
 
 /** Tools from the shop (icons of the Shop board, tools/build-icons.mjs). */
@@ -25,16 +26,33 @@ const CHEF_ANIMS: Record<string, { row: number; sec: number; loop: boolean }> = 
   tips: { row: 6, sec: 0.9, loop: false },
   overloaded: { row: 7, sec: 1.3, loop: true },
   chop: { row: 8, sec: 0.5, loop: true },
+  wash: { row: 9, sec: 0.6, loop: true },
 };
 
-/** Customer sheets: 28×36 art px at 3× = 84×108 per frame. Rows: walk, wait, happy, angry. */
+/**
+ * Customer sheets: 28×36 art px at 3× = 84×108 per frame. Rows: walk, wait, happy, angry.
+ * The person always stands in the first 84 px of the frame; a wider frame has company to the right.
+ */
 export const CUSTOMER_FRAME = { width: 84, height: 108 };
-/** seconds per loop of the "wait" row; each character fidgets at their own pace */
-const CUSTOMERS: Record<string, { waitSec: number }> = {
+/**
+ * waitSec: seconds per loop of the "wait" row; each character fidgets at their own pace.
+ * width: frame width when it is not the usual one (the girl's dog walks next to her).
+ */
+const CUSTOMERS: Record<string, { waitSec: number; width?: number }> = {
   hurry: { waitSec: 1.2 },
   grandma: { waitSec: 1.8 },
   kid: { waitSec: 0.8 },
+  dogwalker: { waitSec: 1.4, width: 138 },
 };
+
+/**
+ * Where the person's feet are across the frame, as a sprite origin.
+ * `mirrored`: the sheet is flipped, so the company stands to the left.
+ */
+export function customerOriginX(name: string, mirrored = false): number {
+  const x = CUSTOMER_FRAME.width / 2 / (CUSTOMERS[name]?.width ?? CUSTOMER_FRAME.width);
+  return mirrored ? 1 - x : x;
+}
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -46,9 +64,9 @@ export class BootScene extends Phaser.Scene {
     this.load.spritesheet('chef', 'assets/chef.png', { frameWidth: CHEF_FRAME.width, frameHeight: CHEF_FRAME.height });
     this.load.image('window-front', 'assets/window-front.png');
     this.load.image('slot-ghost', 'assets/slot-ghost.png');
-    for (const name of Object.keys(CUSTOMERS)) {
+    for (const [name, c] of Object.entries(CUSTOMERS)) {
       this.load.spritesheet(`customer-${name}`, `assets/customers/${name}.png`, {
-        frameWidth: CUSTOMER_FRAME.width,
+        frameWidth: c.width ?? CUSTOMER_FRAME.width,
         frameHeight: CUSTOMER_FRAME.height,
       });
     }

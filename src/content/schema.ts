@@ -23,15 +23,21 @@ export const StationSchema = z.object({
   rect: RectSchema,
   /** pantry crate: the product it holds */
   item: z.string().optional(),
-  /** table: centre of each cell */
+  /** pantry crate: what is in it, shown above the crate when the chef stands next to it */
+  name: z.string().optional(),
+  /**
+   * Where things lie on the station (centre of the sprite):
+   * table: each cell · sink: [rack with clean plates, basin with dirty ones]
+   * · window: [customers' end, the end of the sill where eaten-from plates come back]
+   */
   slots: z.array(PointSchema).optional(),
   /** stove: centre of each burner */
   burners: z.array(PointSchema).optional(),
   cookSec: z.number().positive().optional(),
   locked: z.boolean().optional(),
   label: z.object({ text: z.string(), x: z.number(), y: z.number(), small: z.boolean().optional() }).optional(),
-  /** window: where a customer stands (feet point) and the x he walks in from / out to */
-  customer: z.object({ x: z.number(), y: z.number(), enterFrom: z.number(), exitTo: z.number() }).optional(),
+  /** window: where a customer stands (feet point; `second`: x of the second one) and the x they walk in from / out to */
+  customer: z.object({ x: z.number(), y: z.number(), second: z.number().optional(), enterFrom: z.number(), exitTo: z.number() }).optional(),
   /** upgrade slot: where each tool from the shop stands once bought (centre of its sprite) */
   tools: z.array(z.object({ id: z.string(), x: z.number(), y: z.number() })).optional(),
   /** table: where the capacity meter sits */
@@ -64,6 +70,8 @@ export const LevelSchema = z.object({
   background: z.string(),
   /** walkable area */
   floor: RectSchema,
+  /** the chalkboard on the wall (its dark inside): the open orders are listed there */
+  orderBoard: RectSchema.optional(),
   chefStart: PointSchema,
   chef: z.object({
     /** run speed with a tidy table, px/s */
@@ -80,6 +88,17 @@ export const LevelSchema = z.object({
     defaultPatienceSec: z.number().positive(),
     failAtUnhappy: z.number().int().positive(),
   }),
+  plates: z.object({
+    /** how many plates the kitchen owns; dirty ones have to be washed to be used again */
+    count: z.number().int().positive(),
+    washSec: z.number().positive(),
+  }),
+  queue: z.object({
+    /** how many customers can stand at the window at once */
+    max: z.number().int().positive(),
+    /** a customer left waiting this long is joined by the next one */
+    nextAfterSec: z.number().positive(),
+  }),
   /** "What do I do now?" markers: shown after the chef stands still / gets nowhere for this long */
   hints: z.object({
     idleSec: z.number().positive(),
@@ -95,7 +114,16 @@ export const LevelSchema = z.object({
   recipes: z.record(
     z.string(),
     z.object({
-      steps: z.array(z.string()),
+      /** as it stands in the menu of the day */
+      title: z.string(),
+      /** the finished dish: assets/items/<sprite>.png */
+      sprite: z.string(),
+      /** the product that is chopped (its chopped look: assets/items/<chop>_cut.png) */
+      chop: z.string(),
+      /** a product that goes onto the plate whole, before the chopped one */
+      base: z.string().optional(),
+      /** the chopped product is cooked in a pot before it is served */
+      cook: z.boolean().optional(),
       chopSec: z.number().positive().optional(),
       cookSec: z.number().positive().optional(),
     }),
@@ -116,6 +144,26 @@ export const LevelSchema = z.object({
   ),
 });
 
+/** The map shown between shifts: the levels along a road, in order. Positions are stage pixels on the map art. */
+export const MapSchema = z.object({
+  /** assets/<background>.svg */
+  background: z.string(),
+  levels: z.array(
+    z.object({
+      /** level id; a level with no file in content/levels yet is shown as "coming soon" */
+      id: z.string(),
+      number: z.number().int().positive(),
+      title: z.string(),
+      /** top of the level's building: its stars and name plate sit above this point */
+      x: z.number(),
+      y: z.number(),
+      /** where the chef stands when this is the level he has just played (feet point) */
+      stand: PointSchema,
+    }),
+  ),
+});
+
+export type LevelMap = z.infer<typeof MapSchema>;
 export type Level = z.infer<typeof LevelSchema>;
 export type Station = z.infer<typeof StationSchema>;
 export type Order = z.infer<typeof OrderSchema>;

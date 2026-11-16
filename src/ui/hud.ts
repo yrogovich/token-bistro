@@ -1,5 +1,7 @@
 import type { Level, Point } from '@/content/schema';
+import type { StripPart } from '@/rules/recipes';
 import type { TableStatus } from '@/rules/table';
+import { stripHtml } from './recipe';
 
 /**
  * In-game HUD, drawn in DOM above the canvas (design canvas: "HUD" layers of the kitchen board).
@@ -10,6 +12,10 @@ const COIN_SVG = `<svg viewBox="0 0 8 8" width="30" height="30" shape-rendering=
 
 /** What the ticket card shows. */
 export interface TicketView {
+  /** order id */
+  id: string;
+  /** 0..1 of the customer's patience; null = no timer, the bar is hidden */
+  patience: number | null;
   /** customer id: picks the portrait from assets/customers/<id>.png */
   customer: string;
   /** not read yet: the fields stay hidden until the chef walks to the window */
@@ -22,6 +28,8 @@ export interface TicketView {
   how: string | null;
   /** the dish to cook, as a sprite name in assets/items/<name>.png; null while a vague ticket is still vague */
   dishIcon?: string | null;
+  /** how that dish is made, as a row of icons; shown with the dish once the ticket is read */
+  recipe?: StripPart[] | null;
 }
 
 function el(tag: string, className: string, html = ''): HTMLElement {
@@ -36,16 +44,18 @@ export class Hud {
   private meter: HTMLElement | null = null;
   private coins!: HTMLElement;
   private unhappy!: HTMLElement;
-  private ticket!: HTMLElement;
+  private tickets!: HTMLElement;
+  /** what the ticket cards were last built from, to rebuild only when something changes */
+  private ticketsKey = '';
   private bubble!: HTMLElement;
   private bubbleTimer: number | undefined;
   private hint!: HTMLElement;
+  private nameTag!: HTMLElement;
+  private nameText = '';
   private hintText = '';
   /** where the hint marker and its label are, so labels under them fade like they do under the chef */
   private hintBox: { x: number; y: number; w: number; h: number } | null = null;
   private pop!: HTMLElement;
-  /** 0..1 of the current customer's patience; null = no timer, the bar is hidden */
-  private patience: number | null = null;
   private stage = { width: 1280, height: 800 };
   /** labels that fade when the chef walks behind them */
   private fadeable: HTMLElement[] = [];
@@ -98,14 +108,18 @@ export class Hud {
     this.coins = coins;
     this.unhappy = unhappy;
 
-    this.ticket = el('div', 'hud-ticket');
-    this.ticket.hidden = true;
-    this.root.append(this.ticket);
+    this.tickets = el('div', 'hud-tickets');
+    this.ticketsKey = '';
+    this.root.append(this.tickets);
+
 
     this.bubble = el('div', 'hud-say');
     this.bubble.hidden = true;
     this.root.append(this.bubble);
 
+    this.nameTag = el('div', 'hud-name');
+    this.nameTag.hidden = true;
+    this.root.append(this.nameTag);
     this.hint = el('div', 'hud-hint');
     this.hint.hidden = true;
     this.hintText = '';
@@ -116,37 +130,45 @@ export class Hud {
     this.pop.hidden = true;
     coins.append(this.pop);
 
-    this.patience = null;
     this.setCoins(opts.coins ?? level.economy.startingWallet);
     this.setUnhappy(0);
   }
 
-  /** The order ticket at the top: the prompt, with its three fields. null hides it. */
-  setTicket(view: TicketView | null): void {
-    if (!view) {
-      this.ticket.hidden = true;
-      return;
+  /**
+   * The order tickets at the top (the prompts, each with its three fields), one per customer
+   * at the window.
+   */
+  setTickets(views: TicketView[]): void {
+    const key = JSON.stringify(views.map((v) => ({ ...v, patience: v.patience === null })));
+    if (key !== this.ticketsKey) {
+      this.ticketsKey = key;
+      const field = (label: string, value: string | null) =>
+        `<span class="k">${label}</span><span${value === null ? ' class="blank"' : ''}>${value ?? '???'}</span>`;
+      this.tickets.innerHTML = views
+        .map((view) => {
+          const read = !view.unread;
+          const body = read
+            ? `<div class="fields">${field('КТО', view.who)}${field('ЧТО', view.what)}${field('КАК', view.how)}</div>`
+            : `<div class="unread">${view.forgotten ? 'Шеф забыл заказ. Перечитай билет у окна.' : 'Новый заказ. Прочитай билет у окна.'}</div>`;
+          return (
+            `<div class="hud-ticket${view.vague && read ? ' vague' : ''}" data-order="${view.id}">` +
+            '<div class="patience"><div class="bar"></div></div>' +
+            `<div class="row"><div class="portrait"><div style="background-image: url(assets/customers/${view.customer}.png)"></div></div>${body}</div>` +
+            (view.dishIcon && read
+              ? `<div class="recipe">${view.recipe ? stripHtml(view.recipe) : ''}<img class="dish" src="assets/items/${view.dishIcon}.png" alt=""></div>`
+              : '') +
+            (view.vague && read ? '<div class="stamp">РАСПЛЫВЧАТО</div>' : '') +
+            '</div>'
+          );
+        })
+        .join('');
     }
-    const field = (label: string, value: string | null) =>
-      `<span class="k">${label}</span><span${value === null ? ' class="blank"' : ''}>${value ?? '???'}</span>`;
-    const body = view.unread
-      ? `<div class="unread">${view.forgotten ? 'Шеф забыл заказ. Перечитай билет у окна.' : 'Новый заказ. Прочитай билет у окна.'}</div>`
-      : `<div class="fields">${field('КТО', view.who)}${field('ЧТО', view.what)}${field('КАК', view.how)}</div>`;
-    this.ticket.classList.toggle('vague', view.vague && !view.unread);
-    this.ticket.innerHTML =
-      '<div class="patience"><div class="bar"></div></div>' +
-      `<div class="row"><div class="portrait"><div style="background-image: url(assets/customers/${view.customer}.png)"></div></div>${body}${
-        view.dishIcon && !view.unread ? `<img class="dish" src="assets/items/${view.dishIcon}.png" alt="">` : ''
-      }</div>` +
-      (view.vague && !view.unread ? '<div class="stamp">РАСПЛЫВЧАТО</div>' : '');
-    this.ticket.hidden = false;
-    this.setPatience(this.patience);
+    for (const view of views) this.setPatience(view.id, view.patience);
   }
 
-  /** The patience bar on the ticket. null hides it (timer switched off). */
-  setPatience(fraction: number | null): void {
-    this.patience = fraction;
-    const track = this.ticket.querySelector<HTMLElement>('.patience');
+  /** The patience bar on one ticket. null hides it (timer switched off). */
+  setPatience(orderId: string, fraction: number | null): void {
+    const track = this.tickets.querySelector<HTMLElement>(`[data-order="${orderId}"] .patience`);
     const bar = track?.querySelector<HTMLElement>('.bar');
     if (!track || !bar) return;
     track.hidden = fraction === null;
@@ -175,6 +197,21 @@ export class Hud {
     this.hint.style.top = `${Math.round(top)}px`;
     // the label plus the arrow below it
     this.hintBox = { x: x - half, y: top, w: half * 2, h: this.hint.offsetHeight + 40 };
+  }
+
+  /** What the thing next to the chef is (a pantry crate's product), centred above `at`. null hides it. */
+  setName(text: string | null, at?: Point): void {
+    if (!text || !at) {
+      if (!this.nameTag.hidden) this.nameTag.hidden = true;
+      return;
+    }
+    if (text !== this.nameText) {
+      this.nameText = text;
+      this.nameTag.textContent = text;
+    }
+    this.nameTag.hidden = false;
+    this.nameTag.style.left = `${Math.round(at.x - this.nameTag.offsetWidth / 2)}px`;
+    this.nameTag.style.top = `${Math.round(at.y - this.nameTag.offsetHeight)}px`;
   }
 
   /** Coins earned or lost just now, floating up from the wallet. */

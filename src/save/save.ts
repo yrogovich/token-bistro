@@ -11,6 +11,8 @@ export interface SaveData {
   coins: number;
   purchases: string[];
   completedLevels: string[];
+  /** best result per level id, 0..3 */
+  stars: Record<string, number>;
   settings: { timerEnabled: boolean; sound: boolean };
 }
 
@@ -20,6 +22,7 @@ export function defaultSave(): SaveData {
     coins: 0,
     purchases: [],
     completedLevels: [],
+    stars: {},
     settings: { timerEnabled: true, sound: true },
   };
 }

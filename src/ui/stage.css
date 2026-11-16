@@ -270,11 +270,18 @@ body {
   display: none;
 }
 
-/* Order ticket (the prompt) */
-.hud-ticket {
+/* Order tickets (the prompts): one per customer at the window, side by side */
+.hud-tickets {
   position: absolute;
   left: 24px;
   top: 14px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.hud-ticket {
+  position: relative;
   width: 352px;
   box-sizing: border-box;
   background: var(--cream);
@@ -282,9 +289,6 @@ body {
   box-shadow: 0 6px 0 var(--ink);
 }
 
-.hud-ticket[hidden] {
-  display: none;
-}
 
 .hud-ticket.vague {
   border-color: var(--red);
@@ -354,13 +358,42 @@ body {
   line-height: 1.15;
 }
 
-/* what to cook, at a glance: the dish sprite at its table size (24×30 art px at 2×) */
+/* what to cook and how, at a glance: the recipe as a row of icons, then the dish */
+.hud-ticket .recipe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 8px;
+}
+
+/* the dish sprite at its table size (24×30 art px at 2×) */
 .hud-ticket .dish {
   width: 48px;
   height: 60px;
-  margin: -6px 0 -2px auto;
+  margin: -22px 0 -6px;
   flex-shrink: 0;
   image-rendering: pixelated;
+}
+
+/* Recipe strip (ticket, menu of the day): products and step icons 32 px, joiners 16 px */
+.strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: var(--sand);
+  border: 3px solid var(--ink);
+}
+
+.strip img {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.strip img.join {
+  width: 16px;
+  height: 16px;
 }
 
 .hud-ticket .k {
@@ -454,4 +487,22 @@ body {
     transform: translateY(-18px);
     opacity: 0;
   }
+}
+
+/* Name of the product in the crate the chef stands at */
+.hud-name {
+  position: absolute;
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 2px 8px;
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.hud-name[hidden] {
+  display: none;
 }

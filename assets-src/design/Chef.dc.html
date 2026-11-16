@@ -16,7 +16,7 @@ a{color:#2a1a14}a:hover{color:#8b5530}
 @keyframes chefStrip{from{transform:translateX(0)}to{transform:translateX(-100%)}}
 </style>
 </helmet>
-<div style="width: 1280px; height: 1810px; position: relative; overflow: hidden; background: #2a1a14; font-family: 'Pixelify Sans', monospace; color: #2a1a14; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 14px">
+<div style="width: 1280px; height: 1940px; position: relative; overflow: hidden; background: #2a1a14; font-family: 'Pixelify Sans', monospace; color: #2a1a14; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 14px">
 
   <!-- ===== SPRITE PARTS + FRAMES (shared defs) ===== -->
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -83,6 +83,11 @@ a{color:#2a1a14}a:hover{color:#8b5530}
       <g id="ch-knifeUp"><rect x="0" y="-6" width="4" height="9" fill="#1a0f0b"/><rect x="1" y="-5" width="2" height="7" fill="#d6d9de"/><rect x="1" y="-5" width="1" height="7" fill="#f4f4f4"/><rect x="0" y="3" width="4" height="2" fill="#1a0f0b"/><rect x="1" y="3" width="2" height="2" fill="#8b5530"/></g>
       <g id="ch-knifeDown"><rect x="0" y="22" width="4" height="2" fill="#1a0f0b"/><rect x="1" y="22" width="2" height="1" fill="#8b5530"/><rect x="0" y="23" width="4" height="7" fill="#1a0f0b"/><rect x="1" y="24" width="2" height="5" fill="#d6d9de"/><rect x="1" y="24" width="1" height="5" fill="#f4f4f4"/><rect x="5" y="28" width="1" height="1" fill="#fff6e0"/><rect x="6" y="26" width="1" height="1" fill="#fff6e0"/></g>
 
+      <!-- washing up: a plate in the left hand, suds over it -->
+      <g id="ch-washPlate"><rect x="1" y="21" width="9" height="1" fill="#1a0f0b"/><rect x="0" y="22" width="11" height="2" fill="#1a0f0b"/><rect x="1" y="24" width="9" height="1" fill="#1a0f0b"/><rect x="1" y="22" width="9" height="2" fill="#f4f4f4"/><rect x="2" y="22" width="6" height="1" fill="#ffffff"/><rect x="2" y="24" width="7" height="1" fill="#d6d9de"/></g>
+      <g id="ch-suds1"><rect x="2" y="17" width="3" height="3" fill="#bfe6f5"/><rect x="3" y="17" width="1" height="1" fill="#ffffff"/><rect x="7" y="15" width="2" height="2" fill="#bfe6f5"/><rect x="7" y="15" width="1" height="1" fill="#ffffff"/><rect x="10" y="19" width="1" height="1" fill="#bfe6f5"/></g>
+      <g id="ch-suds2"><rect x="1" y="14" width="2" height="2" fill="#bfe6f5"/><rect x="1" y="14" width="1" height="1" fill="#ffffff"/><rect x="5" y="16" width="3" height="3" fill="#bfe6f5"/><rect x="6" y="16" width="1" height="1" fill="#ffffff"/><rect x="10" y="13" width="2" height="2" fill="#bfe6f5"/><rect x="12" y="17" width="1" height="1" fill="#ffffff"/></g>
+
       <!-- pan (with right arm) -->
       <g id="ch-panR">
         <rect x="28" y="18" width="4" height="3" fill="#8e2f1f"/><rect x="28" y="19" width="3" height="1" fill="#ea6f4b"/>
@@ -146,6 +151,8 @@ a{color:#2a1a14}a:hover{color:#8b5530}
       <!-- overloaded: slow, sweaty -->
       <g id="f-k-1"><use href="#ch-shadow"/><use href="#ch-body"/><use href="#ch-legs0"/><use href="#ch-eyesF"/><use href="#ch-hat"/><use href="#ch-armLup"/><use href="#ch-knifeUp"/><use href="#ch-panR"/></g>
       <g id="f-k-2"><use href="#ch-shadow"/><use href="#ch-legs0"/><g transform="translate(0 1)"><use href="#ch-body"/><use href="#ch-eyesF"/><use href="#ch-hat"/><use href="#ch-armL"/><use href="#ch-knifeDown"/><use href="#ch-panDown"/></g></g>
+      <g id="f-w-1"><use href="#ch-shadow"/><use href="#ch-body"/><use href="#ch-legs0"/><use href="#ch-eyesF"/><use href="#ch-hat"/><use href="#ch-armL"/><use href="#ch-panDown"/><use href="#ch-washPlate"/><use href="#ch-suds1"/></g>
+      <g id="f-w-2"><use href="#ch-shadow"/><use href="#ch-legs0"/><g transform="translate(0 1)"><use href="#ch-body"/><use href="#ch-eyesF"/><use href="#ch-hat"/><use href="#ch-armL"/><use href="#ch-panDown"/><g transform="translate(1 0)"><use href="#ch-washPlate"/></g></g><use href="#ch-suds2"/></g>
       <g id="f-o-1"><use href="#ch-shadow"/><use href="#ch-legsA"/><g transform="translate(0 1)"><use href="#ch-body"/><use href="#ch-eyesTired"/><use href="#ch-hat"/><use href="#ch-armL"/><use href="#ch-panDown"/></g><use href="#ch-sweat1"/></g>
       <g id="f-o-2"><use href="#ch-shadow"/><use href="#ch-legs0"/><g transform="translate(0 2)"><use href="#ch-body"/><use href="#ch-eyesTired"/><use href="#ch-hat"/><use href="#ch-armL"/><use href="#ch-panDown"/></g><use href="#ch-sweat2"/></g>
       <g id="f-o-3"><use href="#ch-shadow"/><use href="#ch-legsB"/><g transform="translate(0 1)"><use href="#ch-body"/><use href="#ch-eyesTired"/><use href="#ch-hat"/><use href="#ch-armL"/><use href="#ch-panDown"/></g><use href="#ch-sweat1"/></g>
@@ -305,6 +312,22 @@ a{color:#2a1a14}a:hover{color:#8b5530}
     <div style="margin-left: auto; width: 144px; height: 126px; overflow: hidden; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 36px 36px; border: 4px solid #120a07"><div style="display: flex; width: 576px; height: 126px; animation: chefStrip 0.5s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-k-1"/></svg><svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-k-2"/></svg><svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-k-1"/></svg><svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-k-2"/></svg></div></div>
   </div>
 
+  <!-- ROW: wash -->
+  <div style="display: flex; gap: 16px; align-items: center; background: #fff6e0; border: 4px solid #120a07; box-shadow: 0 5px 0 #120a07; padding: 8px 16px">
+    <div style="width: 230px; display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 21px; font-weight: 700">Мытьё</div>
+      <div style="font-size: 14px; color: #6b3523">Трёт тарелку, пена поднимается</div>
+      <div style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: #8b5530">wash · 0.6 с</div>
+    </div>
+    <div style="display: flex; gap: 14px">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 3px"><div style="width: 96px; height: 84px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 12px 12px; border: 2px solid #e3cfa6"><svg viewBox="0 -10 48 42" width="96" height="84" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-w-1"/></svg></div><span style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: #8b5530">1</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 3px"><div style="width: 96px; height: 84px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 12px 12px; border: 2px solid #e3cfa6"><svg viewBox="0 -10 48 42" width="96" height="84" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-w-2"/></svg></div><span style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: #8b5530">2</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 3px"><div style="width: 96px; height: 84px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 12px 12px; border: 2px solid #e3cfa6"><svg viewBox="0 -10 48 42" width="96" height="84" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-w-1"/></svg></div><span style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: #8b5530">3</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 3px"><div style="width: 96px; height: 84px; background: repeating-conic-gradient(#efe4cc 0 25%, #f8f1e2 0 50%) 0 0 / 12px 12px; border: 2px solid #e3cfa6"><svg viewBox="0 -10 48 42" width="96" height="84" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-w-2"/></svg></div><span style="font-family: 'Press Start 2P', monospace; font-size: 9px; color: #8b5530">4</span></div>
+    </div>
+    <div style="margin-left: auto; width: 144px; height: 126px; overflow: hidden; background: repeating-conic-gradient(#e8d3a8 0 25%, #dcc392 0 50%) 0 0 / 36px 36px; border: 4px solid #120a07"><div style="display: flex; width: 576px; height: 126px; animation: chefStrip 0.6s steps(4) infinite; animation-play-state: {{playState}}"><svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-w-1"/></svg><svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-w-2"/></svg><svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-w-1"/></svg><svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" aria-hidden="true"><use href="#f-w-2"/></svg></div></div>
+  </div>
+
   <!-- footer: palette + specs -->
   <div style="display: flex; gap: 16px; margin-top: 6px">
     <div style="flex: 1; background: #8b5530; border: 4px solid #120a07; box-shadow: inset 0 4px 0 #c8874f; padding: 14px 16px; color: #fff6e0; display: flex; flex-direction: column; gap: 10px">
@@ -327,12 +350,13 @@ a{color:#2a1a14}a:hover{color:#8b5530}
       Кадр 48×42, точка опоры по центру тени. Влево = зеркало вправо.<br>
       «Стол завален» включается поверх бега, когда стол заполнен на 75%+.<br>
       «Чаевые» играет один раз после сдачи заказа, затем снова «Покой».<br>
-      «Резка» играет, пока шеф стоит у доски и режет продукт.
+      «Резка» играет, пока шеф стоит у доски и режет продукт.<br>
+      «Мытьё» играет, пока шеф моет тарелку у мойки.
     </div>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"play":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":1810}}'>
+<script type="text/x-dc" data-dc-script data-props='{"play":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":1940}}'>
 class Component extends DCLogic {
   renderVals() {
     const play = this.props.play ?? true;

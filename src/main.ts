@@ -26,7 +26,8 @@ const game = new Phaser.Game(createGameConfig([BootScene, KitchenScene]));
 // Esc toggles the pause menu and pauses every scene timer (design doc §2, §7).
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!game.scene.getScene('kitchen')) return;
+  const kitchen = game.scene.getScene('kitchen') as KitchenScene | null;
+  if (!kitchen) return;
   if (overlay.isModal()) return;
   if (overlay.isOpen()) {
     overlay.close();
@@ -43,6 +44,8 @@ window.addEventListener('keydown', (e) => {
         game.scene.start('kitchen');
       },
       // Timer-off mode (design doc §7): no pressure, no tips. The scene re-reads it on resume.
+      menu: kitchen.menu(),
+      onMap: (back) => kitchen.showMap(back),
       timerOn: () => loadSave().settings.timerEnabled,
       onToggleTimer: () => {
         const save = loadSave();

@@ -3,7 +3,7 @@
   "attachments": {},
   "boards": {
     "Chef.dc.html": {
-      "h": 1810,
+      "h": 1940,
       "title": "Шеф — состояния для анимации",
       "w": 1280,
       "x": 2720,
@@ -45,11 +45,18 @@
       "y": 920
     },
     "Items.dc.html": {
-      "h": 1640,
+      "h": 2460,
       "title": "Предметы — блюда, плита, стол",
       "w": 1280,
       "x": 1360,
       "y": 920
+    },
+    "Map.dc.html": {
+      "h": 800,
+      "title": "Карта уровней — дорога шефа",
+      "w": 1280,
+      "x": 2720,
+      "y": 2020
     }
   },
   "createdOnFiles": {
@@ -77,7 +84,8 @@
     "SousChefs.dc.html",
     "Customers.dc.html",
     "Storyboard.dc.html",
-    "Items.dc.html"
+    "Items.dc.html",
+    "Map.dc.html"
   ],
   "pages": [],
   "title": "Уровень 1 — Заказ и стол"

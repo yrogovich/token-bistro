@@ -1,6 +1,9 @@
-import type { ShopItem } from '@/content/schema';
+import type { Point, ShopItem } from '@/content/schema';
+import { MAX_STARS, type LevelState } from '@/rules/progress';
+import type { StripPart } from '@/rules/recipes';
 import { canAfford, ledgerTotal, type Ledger } from '@/rules/economy';
 import { getCard, iconHtml, renderCard } from './cards';
+import { stripHtml } from './recipe';
 
 /**
  * DOM overlay above the Phaser canvas: pause menu, shop, encyclopedia, revelation cards.
@@ -8,6 +11,30 @@ import { getCard, iconHtml, renderCard } from './cards';
  */
 
 /** Everything the end-of-shift screen shows. Rebuilt by the caller after every purchase. */
+/** One line of the menu of the day: the dish and how it is made. */
+export interface MenuDish {
+  title: string;
+  /** assets/items/<sprite>.png */
+  sprite: string;
+  recipe: StripPart[];
+}
+
+/** One kitchen on the map of levels. */
+export interface MapNode {
+  id: string;
+  number: number;
+  title: string;
+  /** top of its building on the map art, stage px */
+  x: number;
+  y: number;
+  stand: Point;
+  state: LevelState;
+  /** best result so far */
+  stars: number;
+  /** the level the chef has just played */
+  current: boolean;
+}
+
 export interface ShopView {
   levelNumber: number;
   ledger: Ledger;
@@ -44,10 +71,21 @@ class Overlay {
     this.root.hidden = false;
   }
 
-  openPauseMenu(actions: { onResume: () => void; onRestart: () => void; timerOn: () => boolean; onToggleTimer: () => void }): void {
+  openPauseMenu(actions: {
+    onResume: () => void;
+    onRestart: () => void;
+    timerOn: () => boolean;
+    onToggleTimer: () => void;
+    /** the dishes of this level */
+    menu: MenuDish[];
+    /** show the map of levels; `back` returns to this menu */
+    onMap: (back: () => void) => void;
+  }): void {
     const panel = el('div', 'panel');
     panel.append(el('h1', '', 'Пауза'));
     panel.append(button('Продолжить', actions.onResume));
+    panel.append(button('Меню дня', () => this.openMenu(actions.menu, () => this.openPauseMenu(actions))));
+    panel.append(button('Карта уровней', () => actions.onMap(() => this.openPauseMenu(actions))));
     panel.append(button('Перезапустить уровень', actions.onRestart));
     panel.append(button('Энциклопедия', () => this.openEncyclopedia(() => this.openPauseMenu(actions))));
     panel.append(
@@ -153,7 +191,7 @@ class Overlay {
       screen.append(reveal);
     }
 
-    const next = el('button', 'shop-next', 'НОВАЯ СМЕНА ▶');
+    const next = el('button', 'shop-next', 'НА КАРТУ ▶');
     next.type = 'button';
     next.addEventListener('click', actions.onNext);
     screen.append(next);
@@ -161,6 +199,67 @@ class Overlay {
     this.open(screen);
     this.modal = true;
     next.focus();
+  }
+
+  /**
+   * The road between the levels (design canvas: "Карта уровней"): stars over each kitchen,
+   * a click walks into an open one. `onBack` is there when the map was opened from the pause menu.
+   */
+  openMap(view: { background: string; nodes: MapNode[] }, actions: { onPlay: (id: string) => void; onBack?: () => void }): void {
+    const screen = el('div', 'map');
+    screen.innerHTML = `
+      <img class="map-bg" src="assets/${view.background}.svg" alt="">
+      <div class="map-head"><div class="num">КАРТА</div><div class="title">Дорога шефа</div></div>
+    `;
+    const here = view.nodes.find((n) => n.current);
+    if (here) {
+      const chef = el('div', 'map-chef');
+      chef.style.backgroundImage = 'url(assets/chef.png)';
+      chef.style.left = `${here.stand.x}px`;
+      chef.style.top = `${here.stand.y}px`;
+      screen.append(chef);
+    }
+    let first: HTMLButtonElement | undefined;
+    for (const node of view.nodes) {
+      const open = node.state === 'open';
+      const b = el('button', `map-node ${node.state}`);
+      b.type = 'button';
+      b.disabled = !open;
+      b.style.left = `${node.x}px`;
+      b.style.top = `${node.y - 8}px`;
+      const top = open
+        ? `<span class="stars">${Array.from({ length: MAX_STARS }, (_, i) => `<img src="assets/ui/star.svg" alt=""${i < node.stars ? '' : ' class="off"'}>`).join('')}</span>`
+        : '<img class="lock" src="assets/ui/lock.svg" alt="">';
+      const note = node.state === 'soon' ? '<span class="note">СКОРО</span>' : node.state === 'locked' ? '<span class="note">ЗАКРЫТО</span>' : '';
+      b.innerHTML = `${top}<span class="plate"><span class="num">${node.number}</span> <span class="name"></span>${note}</span>`;
+      b.querySelector('.name')!.textContent = node.title;
+      if (open) b.addEventListener('click', () => actions.onPlay(node.id));
+      if (open && (node.current || !first)) first = b;
+      screen.append(b);
+    }
+    if (actions.onBack) {
+      const back = el('button', 'map-back', '← НАЗАД');
+      back.type = 'button';
+      back.addEventListener('click', actions.onBack);
+      screen.append(back);
+    }
+    this.open(screen);
+    this.modal = !actions.onBack;
+    first?.focus();
+  }
+
+  /** What this level's customers can order and how each dish is made: pictures only. */
+  openMenu(dishes: MenuDish[], onBack: () => void): void {
+    const panel = el('div', 'panel menu');
+    panel.append(el('h1', '', 'Меню дня'));
+    for (const dish of dishes) {
+      const row = el('div', 'menu-dish');
+      row.innerHTML = `<img class="dish" src="assets/items/${dish.sprite}.png" alt=""><span class="title"></span>${stripHtml(dish.recipe)}`;
+      row.querySelector('.title')!.textContent = dish.title;
+      panel.append(row);
+    }
+    panel.append(button('← Назад', onBack));
+    this.open(panel);
   }
 
   openEncyclopedia(onBack: () => void): void {

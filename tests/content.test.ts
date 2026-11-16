@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LevelSchema } from '@/content/schema';
+import { LevelSchema, MapSchema } from '@/content/schema';
 
 const level = LevelSchema.parse(JSON.parse(readFileSync('content/levels/level-1.json', 'utf8')));
 
@@ -24,15 +24,16 @@ describe('level data', () => {
     expect(table?.slots).toHaveLength(level.table.capacity);
   });
 
-  it('pantry has the six products of the scenario, the stove two burners', () => {
+  it('pantry has the four products of the menu, each with a name; the stove two burners', () => {
     const items = level.stations.filter((s) => s.kind === 'pantry').map((s) => s.item);
-    expect(items).toEqual(['tomato', 'onion', 'carrot', 'cheese', 'potato', 'lettuce']);
+    expect(items).toEqual(['tomato', 'cucumber', 'bread', 'sausage']);
+    for (const s of level.stations.filter((s) => s.kind === 'pantry')) expect(s.name, s.id).toBeTruthy();
     expect(level.stations.find((s) => s.kind === 'stove')?.burners).toHaveLength(2);
   });
 
   it('every order names a known customer and a known dish; vague ones say what they turn into', () => {
     for (const o of level.orders) {
-      expect(['grandma', 'kid', 'hurry']).toContain(o.customer);
+      expect(['grandma', 'kid', 'hurry', 'dogwalker']).toContain(o.customer);
       if (o.vague) {
         expect(o.dish).toBeNull();
         expect(Object.keys(level.recipes)).toContain(o.clarified?.dish);
@@ -40,6 +41,24 @@ describe('level data', () => {
         expect(Object.keys(level.recipes)).toContain(o.dish);
       }
     }
+  });
+
+  it('every recipe uses products of the pantry and has its pictures', () => {
+    const pantry = level.stations.filter((s) => s.kind === 'pantry').map((s) => s.item);
+    for (const [id, r] of Object.entries(level.recipes)) {
+      expect(pantry, id).toContain(r.chop);
+      if (r.base) expect(pantry, id).toContain(r.base);
+      for (const sprite of [r.sprite, `${r.chop}_cut`, r.chop, ...(r.base ? [r.base, `plate_${r.base}`] : [])]) {
+        expect(existsSync(`public/assets/items/${sprite}.png`), `${id}: ${sprite}.png`).toBe(true);
+      }
+    }
+  });
+
+  it('the map lists the levels along the road, level 1 first, and has its art', () => {
+    const map = MapSchema.parse(JSON.parse(readFileSync('content/map.json', 'utf8')));
+    expect(map.levels.map((l) => l.number)).toEqual([1, 2, 3]);
+    expect(map.levels[0]?.id).toBe(level.id);
+    expect(existsSync(`public/assets/${map.background}.svg`)).toBe(true);
   });
 
   it('every tool in the shop has a card and a place in the kitchen', () => {
@@ -50,6 +69,16 @@ describe('level data', () => {
       expect(spot, item.id).toBeDefined();
       expect(spot!.x > slot!.rect.x && spot!.x < slot!.rect.x + slot!.rect.w).toBe(true);
     }
+  });
+
+  it('the kitchen has a sink with a rack and a basin, and a plates end on the window sill', () => {
+    const kinds = (kind: string) => level.stations.find((s) => s.kind === kind);
+    expect(kinds('sink')?.slots).toHaveLength(2);
+    const win = kinds('window')!;
+    expect(win.slots).toHaveLength(2);
+    expect(win.customer?.second).toBeDefined();
+    expect(level.queue.max).toBe(2);
+    expect(level.plates.count).toBeGreaterThanOrEqual(2);
   });
 
   it('hints wait longer for a player who is moving than for one standing still', () => {

@@ -5,11 +5,12 @@
 // in headless Chromium and writes the PNGs the game loads from public/assets/:
 //
 //   kitchen-bg.png      the kitchen without anything that moves (1280×800)
-//   slot-ghost.png      the faint broom and lock on the empty purchase spot (shown until a tool is bought)
-//   chef.png            9 states × 4 frames, 144×126 each (48×42 art px at 3×)
+//   slot-ghost.png      the faint broom and the lock on the empty purchase spot (shown until a tool is bought)
+//   chef.png            10 states × 4 frames, 144×126 each (48×42 art px at 3×)
 //   items/<name>.png    products (8×8 art px at 6×) and table/stove items (24×30 at 2×)
 //   window-front.png    the window frame and what stands on the sill; drawn over the customers
-//   customers/<id>.png  4 states × 4 frames, 84×108 each (28×36 art px at 3×)
+//   customers/<id>.png  4 states × 4 frames, 84×108 each (28×36 art px at 3×);
+//                       the girl with the dog is 46 art px wide, so her frames are 138×108
 //
 // One-off setup:  npm i -D playwright && npx playwright install chromium
 // Run:            npm run sprites
@@ -58,18 +59,15 @@ const produce = await page.evaluate(() => {
   // keep the pixel scene only: tickets, labels and counters are drawn by the HUD
   [...root.children].forEach((c) => c !== defs && c !== scene && c.remove());
 
-  // Parts marked on the board: the ghost on the purchase spot is its own sprite, and the
-  // chopping block waits for its station in the game (drop it from PENDING once it is wired in).
-  const PENDING = ['chop-block', 'knife'];
+  const SLOT_PARTS = ['slot-ghost', 'slot-lock'];
   scene.querySelectorAll('[data-part]').forEach((g) => {
     const part = g.getAttribute('data-part');
-    if (part === 'slot-ghost') g.style.visibility = 'hidden';
-    else if (PENDING.includes(part)) g.remove();
+    if (SLOT_PARTS.includes(part)) g.style.visibility = 'hidden';
   });
 
   const A = (c, a) => c.getAttribute(a);
   const is = (c, x, y, w, h) => +A(c, 'x') === x && +A(c, 'y') === y && +A(c, 'width') === w && +A(c, 'height') === h;
-  const crates = { '16 122': 'tomato', '48 122': 'onion', '16 156': 'carrot', '48 156': 'cheese', '16 190': 'potato', '48 190': 'lettuce' };
+  const crates = { '16 122': 'tomato', '48 122': 'cucumber', '16 156': 'bread', '48 156': 'sausage' };
   const produce = {};
 
   [...scene.children].forEach((c) => {
@@ -114,7 +112,7 @@ await ghost.evaluate(() => {
   root.style.background = 'transparent';
   document.documentElement.style.background = 'transparent';
   document.body.style.background = 'transparent';
-  [...scene.children].forEach((c) => c.getAttribute('data-part') !== 'slot-ghost' && c.remove());
+  [...scene.children].forEach((c) => !['slot-ghost', 'slot-lock'].includes(c.getAttribute('data-part')) && c.remove());
 });
 await ghost.screenshot({ path: `${OUT}/slot-ghost.png`, clip: SLOT, omitBackground: true });
 await ghost.close();
@@ -173,6 +171,8 @@ const ITEM_NAMES = [
   'plate', 'salad', 'soup', 'pot_empty', 'pot_boil', 'pot_done', 'tomato_cut', 'rest', 'scroll', 'bubble', 'note',
   // "Мусор и тарелки"
   'scraps', 'crumpled', 'bubble_flat', 'plates_1', 'plates_2', 'plates_3', 'dirty_1', 'dirty_3',
+  // "Новые продукты и блюда"
+  'cucumber_cut', 'sausage_cut', 'plate_bread', 'sandwich', 'salad_cucumber',
 ];
 page = await browser.newPage({ viewport: { width: 48, height: 60 } });
 await page.setContent(board('Items'));
@@ -187,8 +187,8 @@ for (let i = 0; i < items.length; i++) {
 await page.close();
 
 // ---------- 4. chef sheet ----------
-// rows: idle, run_down, run_right, run_left, run_up, carry, tips, overloaded, chop
-page = await browser.newPage({ viewport: { width: 576, height: 1134 } });
+// rows: idle, run_down, run_right, run_left, run_up, carry, tips, overloaded, chop, wash
+page = await browser.newPage({ viewport: { width: 576, height: 1260 } });
 await page.setContent(board('Chef'));
 const frames = await page.evaluate(() => {
   const defs = document.querySelector('svg[width="0"]');
@@ -207,33 +207,35 @@ const frames = await page.evaluate(() => {
   document.body.appendChild(sheet);
   return frames.length;
 });
-if (frames !== 36) throw new Error(`Chef board: expected 36 frames, found ${frames}`);
+if (frames !== 40) throw new Error(`Chef board: expected 40 frames, found ${frames}`);
 await page.screenshot({ path: `${OUT}/chef.png`, omitBackground: true });
 
 await page.close();
 
 // ---------- 5. customers ----------
 // rows: walk, wait, happy, angry (frame ids as on the Customers board)
-const CUSTOMERS = { hurry: 'o', grandma: 'g', kid: 'k' };
+// prefix of the frame ids on the board; `w`: frame width in art px when it is not the usual 28
+const CUSTOMERS = { hurry: { prefix: 'o' }, grandma: { prefix: 'g' }, kid: { prefix: 'k' }, dogwalker: { prefix: 'd', w: 46 } };
 const ROWS = [['w1', 'w2', 'w3', 'w2'], ['t1', 't2', 't3', 't4'], ['h1', 'h2', 'h3', 'h1'], ['a1', 'a2', 'a3', 'a4']];
 page = await browser.newPage({ viewport: { width: 336, height: 432 } });
-for (const [name, prefix] of Object.entries(CUSTOMERS)) {
+for (const [name, { prefix, w = 28 }] of Object.entries(CUSTOMERS)) {
+  await page.setViewportSize({ width: w * 3 * 4, height: 432 });
   await page.setContent(board('Customers'));
   await page.evaluate(
-    ({ prefix, ROWS }) => {
+    ({ prefix, w, ROWS }) => {
       const defs = document.querySelector('svg[width="0"]');
       document.documentElement.style.background = 'transparent';
       document.body.style.cssText = 'margin:0;background:transparent';
       document.body.innerHTML = '';
       document.body.appendChild(defs);
       const sheet = document.createElement('div');
-      sheet.style.cssText = 'display:grid;grid-template-columns:repeat(4,84px);width:336px';
+      sheet.style.cssText = `display:grid;grid-template-columns:repeat(4,${w * 3}px);width:${w * 12}px`;
       sheet.innerHTML = ROWS.flat()
-        .map((f) => `<svg viewBox="0 -4 28 36" width="84" height="108" shape-rendering="crispEdges" style="display:block"><use href="#${prefix}-${f}"/></svg>`)
+        .map((f) => `<svg viewBox="0 -4 ${w} 36" width="${w * 3}" height="108" shape-rendering="crispEdges" style="display:block"><use href="#${prefix}-${f}"/></svg>`)
         .join('');
       document.body.appendChild(sheet);
     },
-    { prefix, ROWS },
+    { prefix, w, ROWS },
   );
   await page.screenshot({ path: `${OUT}/customers/${name}.png`, omitBackground: true });
 }

@@ -1,0 +1,8 @@
+{
+  "background": "map-bg",
+  "levels": [
+    { "id": "level-1", "number": 1, "title": "Заказ и стол", "x": 252, "y": 498, "stand": { "x": 372, "y": 654 } },
+    { "id": "level-2", "number": 2, "title": "Рецепты и правила", "x": 642, "y": 291, "stand": { "x": 780, "y": 498 } },
+    { "id": "level-3", "number": 3, "title": "Су-шефы", "x": 1020, "y": 96, "stand": { "x": 1197, "y": 390 } }
+  ]
+}

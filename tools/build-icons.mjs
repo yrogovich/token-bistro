@@ -7,6 +7,14 @@
 //   public/assets/shop-bg.svg      the village with the chef's stall (426×266 art px)
 //   public/assets/ui/<name>.svg    broom, note, coin, star, lock
 //
+// The Items artboard holds the icons of the recipe strip (ticket, "Меню дня"):
+//
+//   public/assets/ui/<name>.svg    knife, pot, plate (16×16), arrow, plus (8×8)
+//
+// The Map artboard is the road between the levels:
+//
+//   public/assets/map-bg.svg       the meadow, the road and the three kitchens (426×266 art px)
+//
 // Run: npm run sprites (runs this first, then tools/build-sprites.mjs).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -45,5 +53,23 @@ const ICONS = {
   note: file('0 0 16 16', sixteen[2].inner),
 };
 
+// ---------- level map: the one pixel scene of the Map board ----------
+const mapBoard = readFileSync('assets-src/design/Map.dc.html', 'utf8');
+const road = mapBoard.match(/<svg viewBox="0 0 426 266"[^>]*>([\s\S]*?)<\/svg>/);
+if (!road) throw new Error('Map board: scene not found');
+writeFileSync(`${OUT}/map-bg.svg`, file('0 0 426 266', road[1]));
+
+// ---------- recipe strip: the Items board, in the order they stand after each marker ----------
+const items = readFileSync('assets-src/design/Items.dc.html', 'utf8');
+function iconsAfter(marker, box, names) {
+  const from = items.indexOf(marker);
+  const found = [...items.slice(from).matchAll(/<svg([^>]*)>([\s\S]*?)<\/svg>/g)].filter((m) => m[1].includes(`viewBox="${box}"`));
+  if (from === -1 || found.length < names.length) throw new Error(`Items board: expected ${names.join(', ')} after "${marker}"`);
+  names.forEach((name, i) => (ICONS[name] = file(box, found[i][2])));
+}
+iconsAfter('<!-- recipe-icons -->', '0 0 16 16', ['knife', 'pot', 'plate']);
+iconsAfter('<!-- recipe-joiners -->', '0 0 8 8', ['arrow', 'plus']);
+
 for (const [name, svg] of Object.entries(ICONS)) writeFileSync(`${OUT}/ui/${name}.svg`, svg);
-console.log(`shop-bg.svg and ${Object.keys(ICONS).length} icons written to ${OUT}`);
+
+console.log(`shop-bg.svg, map-bg.svg and ${Object.keys(ICONS).length} icons written to ${OUT}`);

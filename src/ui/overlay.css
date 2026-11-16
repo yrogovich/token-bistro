@@ -474,3 +474,174 @@
   background: #5fb85a;
   outline: none;
 }
+
+/* Menu of the day: dish, its name, how it is made */
+.panel.menu {
+  width: 640px;
+}
+
+.menu-dish {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.menu-dish .dish {
+  width: 48px;
+  height: 60px;
+  margin: -14px 0 -4px;
+  image-rendering: pixelated;
+}
+
+.menu-dish .title {
+  flex: 1;
+}
+
+/* Map of levels: the road, a marker over each kitchen, the chef at the one just played */
+.map {
+  position: absolute;
+  inset: 0;
+  background: #6dbb4a;
+  color: var(--wall);
+  overflow: hidden;
+}
+
+.map-bg {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  width: 1278px;
+  height: 798px;
+}
+
+.map-head {
+  position: absolute;
+  left: 24px;
+  top: 14px;
+  background: var(--wood);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 4px 0 var(--wood-light), 0 6px 0 var(--ink);
+  padding: 12px 16px;
+  color: var(--cream);
+}
+
+.map-head .num {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--gold);
+}
+
+.map-head .title {
+  font-size: 26px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+/* chef sheet frame 0 (144×126), feet at the given point */
+.map-chef {
+  position: absolute;
+  width: 144px;
+  height: 126px;
+  margin: -123px 0 0 -48px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.map-node {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.map-node:disabled {
+  cursor: default;
+}
+
+.map-node .stars {
+  display: flex;
+  gap: 2px;
+}
+
+.map-node .stars img,
+.map-node .lock {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+
+.map-node .stars img.off {
+  opacity: 0.25;
+}
+
+.map-node .plate {
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 4px 10px;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.map-node:disabled .plate {
+  background: #d9cdb4;
+}
+
+.map-node .num {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--red);
+}
+
+.map-node .note {
+  display: block;
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--wood);
+  margin-top: 3px;
+}
+
+.map-node:not(:disabled):hover .plate,
+.map-node:focus-visible .plate {
+  background: var(--gold);
+}
+
+.map-node:focus-visible {
+  outline: none;
+}
+
+.map-back {
+  position: absolute;
+  left: 24px;
+  bottom: 20px;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  padding: 10px 16px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  cursor: pointer;
+}
+
+.map-back:hover,
+.map-back:focus-visible {
+  background: var(--gold);
+  outline: none;
+}
