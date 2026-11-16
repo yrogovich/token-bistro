@@ -8,7 +8,7 @@ describe('level data', () => {
   it('level-1.json matches the schema and the level-1 scenario', () => {
     expect(level.stage).toEqual({ width: 1280, height: 800 });
     expect(level.table.capacity).toBe(8);
-    expect(level.orders).toHaveLength(5);
+    expect(level.shifts.map((s) => s.orders.length)).toEqual([5, 6, 7]);
     expect(level.shop.map((s) => s.price)).toEqual([40, 60]);
   });
 
@@ -32,7 +32,7 @@ describe('level data', () => {
   });
 
   it('every order names a known customer and a known dish; vague ones say what they turn into', () => {
-    for (const o of level.orders) {
+    for (const o of level.shifts.flatMap((s) => s.orders)) {
       expect(['grandma', 'kid', 'hurry', 'dogwalker']).toContain(o.customer);
       if (o.vague) {
         expect(o.dish).toBeNull();

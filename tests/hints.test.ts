@@ -39,7 +39,7 @@ interface Game {
   k: KitchenState;
   s: ShiftState;
 }
-const start = (): Game => ({ k: createKitchen(cfg), s: startShift(toOrderDefs(level)) });
+const start = (shift = 1): Game => ({ k: createKitchen(cfg), s: startShift(toOrderDefs(level, shift)) });
 const hint = (g: Game, tools: string[] = []) => nextStep(g.k, g.s, cfg, { customerWaiting: true, tools });
 const step = (h: Hint) => `${h.station}:${h.action}`;
 
@@ -87,10 +87,10 @@ function advance(g: Game, tools: string[] = [], trail?: Hint[]): Game {
 }
 
 /** Play the whole shift doing only what the hints say. Returns every hint followed. */
-function playByHints(tools: string[] = [], queued = false): { g: Game; trail: Hint[] } {
-  let g = start();
+function playByHints(tools: string[] = [], queued = false, shift = 1): { g: Game; trail: Hint[] } {
+  let g = start(shift);
   const trail: Hint[] = [];
-  for (let i = 0; i < 600 && !isShiftOver(g.s); i++) {
+  for (let i = 0; i < 900 && !isShiftOver(g.s); i++) {
     // a slow kitchen: the second customer is always already there
     if (queued && openOrders(g.s).length < level.queue.max) g = { ...g, s: arrive(g.s) };
     g = advance(g, tools, trail);
@@ -218,6 +218,20 @@ describe('idle hints: the next useful step', () => {
       expect(trail.some((h) => h.station === 'tool' && h.tool === tool)).toBe(true);
       expect(trail.some((h) => h.action === 'clear-away')).toBe(false);
     });
+  }
+});
+
+describe('the later shifts of the level', () => {
+  for (const shift of [2, 3]) {
+    for (const tools of [[], ['broom'], ['note'], ['broom', 'note']]) {
+      for (const queued of [false, true]) {
+        it(`shift ${shift} can be finished by the hints alone (${tools.join(' + ') || 'no tools'}${queued ? ', two at the window' : ''})`, () => {
+          const { g } = playByHints(tools, queued, shift);
+          expect(isShiftOver(g.s)).toBe(true);
+          expect(unhappyCount(g.s)).toBe(0);
+        });
+      }
+    }
   }
 });
 

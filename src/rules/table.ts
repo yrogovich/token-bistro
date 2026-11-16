@@ -10,6 +10,8 @@ export interface Slot {
   kind: SlotKind;
   /** e.g. "tomato", or the order id for a ticket */
   ref: string;
+  /** dirty plates carried or put down as one stack: how many (absent = one) */
+  count?: number;
 }
 
 export interface TableConfig {

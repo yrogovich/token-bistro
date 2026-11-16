@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestStars, levelStates, starsFor } from '@/rules/progress';
+import { bestStars, levelStates, nextShift, parseShiftKey, shiftKey, starsFor } from '@/rules/progress';
 
 describe('stars for a shift', () => {
   it('three for a clean shift, one less per unhappy customer, never below zero', () => {
@@ -23,5 +23,24 @@ describe('levels on the map', () => {
 
   it('a level that is not made yet cannot be entered, whatever is finished', () => {
     expect(levelStates(order, ['level-1'], ['level-1'])).toEqual({ 'level-1': 'open', 'level-2': 'soon', 'level-3': 'soon' });
+  });
+});
+
+describe('shifts along the road', () => {
+  const order = ['level-1/1', 'level-1/2', 'level-1/3', 'level-2/1'];
+  const built = order.slice(0, 3);
+
+  it('a shift is named by its level and number', () => {
+    expect(shiftKey('level-1', 2)).toBe('level-1/2');
+    expect(parseShiftKey('level-1/2')).toEqual({ levelId: 'level-1', shift: 2 });
+  });
+
+  it('the next shift is the first open one not finished yet', () => {
+    expect(nextShift(order, built, [])).toBe('level-1/1');
+    expect(nextShift(order, built, ['level-1/1'])).toBe('level-1/2');
+  });
+
+  it('with everything made finished, the last one stays the place to be', () => {
+    expect(nextShift(order, built, built)).toBe('level-1/3');
   });
 });

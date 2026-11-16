@@ -28,15 +28,24 @@ export interface MapNode {
   x: number;
   y: number;
   stand: Point;
-  state: LevelState;
-  /** best result so far */
-  stars: number;
   /** the level the chef has just played */
   current: boolean;
+  shifts: {
+    /** from 1 */
+    n: number;
+    state: LevelState;
+    /** best result so far */
+    stars: number;
+    /** the one to play next: it gets the focus */
+    next: boolean;
+  }[];
 }
 
 export interface ShopView {
   levelNumber: number;
+  /** which shift of the level this was, and out of how many */
+  shift: number;
+  shifts: number;
   ledger: Ledger;
   /** one entry per order, in the order they came */
   customers: { customer: string; happy: boolean }[];
@@ -122,7 +131,7 @@ class Overlay {
       <img class="shop-bg" src="assets/shop-bg.svg" alt="">
       <div class="shop-sign">ЛАВКА ШЕФА</div>
       <div class="shop-head">
-        <div class="num">УРОВЕНЬ ${v.levelNumber} ПРОЙДЕН</div>
+        <div class="num">УРОВЕНЬ ${v.levelNumber} · СМЕНА ${v.shift} ИЗ ${v.shifts}</div>
         <div class="title">Смена закрыта</div>
       </div>
       <div class="shop-wallet"><img src="assets/ui/coin.svg" alt=""><span>${v.wallet}</span></div>
@@ -202,10 +211,10 @@ class Overlay {
   }
 
   /**
-   * The road between the levels (design canvas: "Карта уровней"): stars over each kitchen,
-   * a click walks into an open one. `onBack` is there when the map was opened from the pause menu.
+   * The road between the levels (design canvas: "Карта уровней"): over each kitchen its shifts
+   * with their stars, a click starts an open one. `onBack` is there when the map was opened from the pause menu.
    */
-  openMap(view: { background: string; nodes: MapNode[] }, actions: { onPlay: (id: string) => void; onBack?: () => void }): void {
+  openMap(view: { background: string; nodes: MapNode[] }, actions: { onPlay: (id: string, shift: number) => void; onBack?: () => void }): void {
     const screen = el('div', 'map');
     screen.innerHTML = `
       <img class="map-bg" src="assets/${view.background}.svg" alt="">
@@ -221,21 +230,32 @@ class Overlay {
     }
     let first: HTMLButtonElement | undefined;
     for (const node of view.nodes) {
-      const open = node.state === 'open';
-      const b = el('button', `map-node ${node.state}`);
-      b.type = 'button';
-      b.disabled = !open;
-      b.style.left = `${node.x}px`;
-      b.style.top = `${node.y - 8}px`;
-      const top = open
-        ? `<span class="stars">${Array.from({ length: MAX_STARS }, (_, i) => `<img src="assets/ui/star.svg" alt=""${i < node.stars ? '' : ' class="off"'}>`).join('')}</span>`
-        : '<img class="lock" src="assets/ui/lock.svg" alt="">';
-      const note = node.state === 'soon' ? '<span class="note">СКОРО</span>' : node.state === 'locked' ? '<span class="note">ЗАКРЫТО</span>' : '';
-      b.innerHTML = `${top}<span class="plate"><span class="num">${node.number}</span> <span class="name"></span>${note}</span>`;
-      b.querySelector('.name')!.textContent = node.title;
-      if (open) b.addEventListener('click', () => actions.onPlay(node.id));
-      if (open && (node.current || !first)) first = b;
-      screen.append(b);
+      const soon = node.shifts.every((s) => s.state === 'soon');
+      const box = el('div', `map-node${soon ? ' soon' : ''}`);
+      box.style.left = `${node.x}px`;
+      box.style.top = `${node.y - 8}px`;
+      box.innerHTML =
+        (soon ? '<img class="lock" src="assets/ui/lock.svg" alt="">' : '<div class="shifts"></div>') +
+        `<span class="plate"><span class="num">${node.number}</span> <span class="name"></span>${soon ? '<span class="note">СКОРО</span>' : ''}</span>`;
+      box.querySelector('.name')!.textContent = node.title;
+      // one chip per shift: its number and its stars, or a lock until the shift before it is done
+      const row = box.querySelector('.shifts');
+      for (const shift of row ? node.shifts : []) {
+        const open = shift.state === 'open';
+        const chip = el('button', `map-shift${open ? '' : ' locked'}${shift.next ? ' next' : ''}`);
+        chip.type = 'button';
+        chip.disabled = !open;
+        chip.title = `Смена ${shift.n}`;
+        chip.innerHTML =
+          `<span class="n">${shift.n}</span>` +
+          (open
+            ? `<span class="stars">${Array.from({ length: MAX_STARS }, (_, i) => `<img src="assets/ui/star.svg" alt=""${i < shift.stars ? '' : ' class="off"'}>`).join('')}</span>`
+            : '<img class="lock" src="assets/ui/lock.svg" alt="">');
+        if (open) chip.addEventListener('click', () => actions.onPlay(node.id, shift.n));
+        if (open && (shift.next || !first)) first = chip;
+        row!.append(chip);
+      }
+      screen.append(box);
     }
     if (actions.onBack) {
       const back = el('button', 'map-back', '← НАЗАД');

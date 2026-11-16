@@ -192,6 +192,21 @@ describe('plates', () => {
     expect(useSink({ ...s, plates: { clean: 0, dirty: 3, sill: 0 } }, cfg, 'rack').event).toEqual({ type: 'no-plates' });
   });
 
+  it('dirty plates are taken from the sill all at once and go into the sink as a stack', () => {
+    let s: KitchenState = { ...createKitchen(cfg), plates: { clean: 0, dirty: 0, sill: 3 } };
+    s = takeFromSill(s).state;
+    expect(s.hand).toEqual({ kind: 'plate', ref: 'dirty', count: 3 });
+    expect(s.plates.sill).toBe(0);
+    expect(plateCount(s)).toBe(3);
+    // the stack can wait on the table in one cell
+    const parked = useTable(s, cfg, 0).state;
+    expect(used(tableOf(parked))).toBe(1);
+    expect(plateCount(parked)).toBe(3);
+    s = useSink(s, cfg, 'basin').state;
+    expect(s.hand).toBeNull();
+    expect(s.plates.dirty).toBe(3);
+  });
+
   it('there are three plates; when the rack is empty the dirty ones have to be washed', () => {
     let s = createKitchen(cfg);
     for (let i = 0; i < 3; i++) s = useWindow(useTable(withPlate(choppedOnTable(s, i)), cfg, i).state).state;
@@ -199,13 +214,13 @@ describe('plates', () => {
     expect(useSink(s, cfg, 'rack').event).toEqual({ type: 'no-plates' });
 
     s = takeFromSill(s).state;
-    expect(s.hand).toEqual(DIRTY_PLATE);
+    expect(s.hand).toEqual({ ...DIRTY_PLATE, count: 3 }); // all of them in one go
     expect(useSink(s, cfg, 'rack').event).toEqual({ type: 'none' }); // dirty ones do not go on the rack
     s = useSink(s, cfg, 'basin').state;
-    expect(s.plates).toEqual({ clean: 0, dirty: 1, sill: 2 });
+    expect(s.plates).toEqual({ clean: 0, dirty: 3, sill: 0 });
     expect(useSink(s, cfg, 'basin').event).toEqual({ type: 'wash-start', sec: 2 });
-    s = finishWash(s);
-    expect(s.plates).toEqual({ clean: 1, dirty: 0, sill: 2 });
+    s = finishWash(s); // washed one at a time
+    expect(s.plates).toEqual({ clean: 1, dirty: 2, sill: 0 });
     expect(plateCount(s)).toBe(3);
   });
 

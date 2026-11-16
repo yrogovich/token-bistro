@@ -1,9 +1,14 @@
 import type { OrderDef } from '@/rules/orders';
-import type { Level, Order } from './schema';
+import type { Level, Order, Shift } from './schema';
 
-/** Level data -> what the order rules need. */
-export function toOrderDefs(level: Level): OrderDef[] {
-  return [...level.orders]
+/** Shift `n` of the level, counted from 1; out of range falls back to the first. */
+export function shiftOf(level: Level, n = 1): Shift {
+  return level.shifts[n - 1] ?? level.shifts[0]!;
+}
+
+/** Level data -> what the order rules need, for shift `n` (from 1). */
+export function toOrderDefs(level: Level, n = 1): OrderDef[] {
+  return [...shiftOf(level, n).orders]
     .sort((a, b) => a.tick - b.tick)
     .map((o) => ({
       id: orderId(o),

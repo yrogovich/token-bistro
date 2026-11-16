@@ -1,4 +1,7 @@
 import Phaser from 'phaser';
+import { builtShifts, roadShifts } from '@/content/map';
+import { nextShift, parseShiftKey } from '@/rules/progress';
+import { loadSave } from '@/save/save';
 
 /** Sprites exported from the design canvas into public/assets (see docs/art.md). */
 export const ITEM_SPRITES = [
@@ -99,6 +102,9 @@ export class BootScene extends Phaser.Scene {
         });
       });
     }
-    this.scene.start('kitchen', { levelId: 'level-1' });
+    // straight to the shift the player has not finished yet
+    const next = nextShift(roadShifts(), builtShifts(), loadSave().completedShifts);
+    const at = next ? parseShiftKey(next) : { levelId: 'level-1', shift: 1 };
+    this.scene.start('kitchen', at);
   }
 }

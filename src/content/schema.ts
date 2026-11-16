@@ -60,6 +60,13 @@ export const OrderSchema = z.object({
   clarified: z.object({ dish: z.string(), who: z.string(), what: z.string(), how: z.string() }).optional(),
 });
 
+export const QueueSchema = z.object({
+  /** how many customers can stand at the window at once */
+  max: z.number().int().positive(),
+  /** a customer left waiting this long is joined by the next one */
+  nextAfterSec: z.number().positive(),
+});
+
 export const LevelSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -93,12 +100,7 @@ export const LevelSchema = z.object({
     count: z.number().int().positive(),
     washSec: z.number().positive(),
   }),
-  queue: z.object({
-    /** how many customers can stand at the window at once */
-    max: z.number().int().positive(),
-    /** a customer left waiting this long is joined by the next one */
-    nextAfterSec: z.number().positive(),
-  }),
+  queue: QueueSchema,
   /** "What do I do now?" markers: shown after the chef stands still / gets nowhere for this long */
   hints: z.object({
     idleSec: z.number().positive(),
@@ -128,7 +130,17 @@ export const LevelSchema = z.object({
       cookSec: z.number().positive().optional(),
     }),
   ),
-  orders: z.array(OrderSchema),
+  /** The shifts worked in this kitchen, in order; each is played, scored and replayed on its own. */
+  shifts: z
+    .array(
+      z.object({
+        title: z.string(),
+        orders: z.array(OrderSchema),
+        /** a busier shift overrides the level's queue */
+        queue: QueueSchema.optional(),
+      }),
+    )
+    .min(1),
   shop: z.array(
     z.object({
       /** tool id: also the icon in assets/ui/<id>.svg and the entry in the upgrade slot's `tools` */
@@ -153,6 +165,8 @@ export const MapSchema = z.object({
       /** level id; a level with no file in content/levels yet is shown as "coming soon" */
       id: z.string(),
       number: z.number().int().positive(),
+      /** how many shifts are worked there */
+      shifts: z.number().int().positive(),
       title: z.string(),
       /** top of the level's building: its stars and name plate sit above this point */
       x: z.number(),
@@ -167,6 +181,7 @@ export type LevelMap = z.infer<typeof MapSchema>;
 export type Level = z.infer<typeof LevelSchema>;
 export type Station = z.infer<typeof StationSchema>;
 export type Order = z.infer<typeof OrderSchema>;
+export type Shift = Level['shifts'][number];
 export type ShopItem = Level['shop'][number];
 export type Rect = z.infer<typeof RectSchema>;
 export type Point = z.infer<typeof PointSchema>;

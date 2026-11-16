@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { getLevel, listLevels } from '@/content/loadLevel';
-import { levelMap } from '@/content/map';
-import type { Level, Point, Rect, Station } from '@/content/schema';
+import { getLevel } from '@/content/loadLevel';
+import { builtShifts, levelMap, roadShifts } from '@/content/map';
+import type { Level, Point, Rect, Shift, Station } from '@/content/schema';
 import {
   createKitchen,
   finishChop,
@@ -41,11 +41,11 @@ import {
 import { speedMultiplier, status, used } from '@/rules/table';
 import { nextStep, type Hint, type HintAction } from '@/rules/hints';
 import { recipeStrip } from '@/rules/recipes';
-import { bestStars, levelStates, starsFor } from '@/rules/progress';
+import { bestStars, levelStates, nextShift, shiftKey, starsFor } from '@/rules/progress';
 import { fraction, isExpired, startPatience, tickPatience, type Patience } from '@/rules/patience';
 import { emptyLedger, ledgerTotal, payoutForDelivered, payoutForExpired, record, type Ledger, type Payout } from '@/rules/economy';
 import { loadSave, writeSave, type SaveData } from '@/save/save';
-import { orderId, ticketFields, toOrderDefs } from '@/content/orders';
+import { orderId, shiftOf, ticketFields, toOrderDefs } from '@/content/orders';
 import { hud } from '@/ui/hud';
 import { overlay, type MenuDish } from '@/ui/overlay';
 import { clamp, distToRect, nearestIndex, overlaps } from '../layout';
@@ -60,6 +60,9 @@ const STEP = 34;
 const PRINT_LIFE = 3.6;
 /** Pause before a customer walks in after another has left or arrived (s). */
 const NEXT_CUSTOMER_SEC = 0.9;
+/** How far above his feet point the middle of the chef's body is, stage px. */
+const CHEF_MIDDLE = 48;
+
 /** Plates in a stack sit 3 art px apart (items are drawn at 2×). */
 const STACK_STEP = 6;
 
@@ -102,6 +105,8 @@ function spriteFor(item: Item): { key: string; alpha: number } {
     case 'dish':
       return { key: DISH_SPRITES[item.ref] ?? 'item-plate', alpha: 1 };
     case 'plate':
+      // several dirty plates carried at once: the stack from the Items board
+      if (item.ref === 'dirty' && (item.count ?? 1) > 1) return { key: 'item-dirty_3', alpha: 1 };
       return { key: PLATE_SPRITES[item.ref] ?? 'item-plate', alpha: 1 };
     case 'chopped':
       return { key: CHOPPED_SPRITES[item.ref] ?? `item-${item.ref}`, alpha: 1 };
@@ -117,7 +122,7 @@ const HINT_TEXT: Record<HintAction, string> = {
   read: 'прочитать билет',
   ask: 'переспросить',
   serve: 'отдать блюдо',
-  'take-dirty': 'забрать грязную тарелку',
+  'take-dirty': 'забрать грязные тарелки',
   take: 'взять продукт',
   return: 'вернуть в ящик',
   chop: 'нарезать',
@@ -185,6 +190,11 @@ interface Customer {
  */
 export class KitchenScene extends Phaser.Scene {
   private level!: Level;
+  /** which shift of the level is being worked, from 1 */
+  private shiftNo = 1;
+  private shiftData!: Shift;
+  /** the level's queue, or the shift's own when it is a busier one */
+  private queue!: Level['queue'];
   private cfg!: KitchenConfig;
   private state!: KitchenState;
   private shift!: ShiftState;
@@ -248,8 +258,12 @@ export class KitchenScene extends Phaser.Scene {
     super('kitchen');
   }
 
-  init(data?: { levelId?: string }): void {
+  init(data?: { levelId?: string; shift?: number }): void {
     this.level = getLevel(data?.levelId ?? this.level?.id ?? 'level-1');
+    // a restart (no data) stays on the same shift
+    this.shiftNo = Math.min(Math.max(1, data?.shift ?? this.shiftNo ?? 1), this.level.shifts.length);
+    this.shiftData = shiftOf(this.level, this.shiftNo);
+    this.queue = this.shiftData.queue ?? this.level.queue;
     const find = (kind: Station['kind']) => this.level.stations.find((s) => s.kind === kind);
     this.table = find('table');
     this.stove = find('stove');
@@ -278,7 +292,7 @@ export class KitchenScene extends Phaser.Scene {
       washSec: this.level.plates.washSec,
     };
     this.state = createKitchen(this.cfg);
-    this.shift = startShift(toOrderDefs(this.level));
+    this.shift = startShift(toOrderDefs(this.level, this.shiftNo));
     this.customers = new Map();
     this.nextCustomerIn = NEXT_CUSTOMER_SEC;
     this.sinceArrival = 0;
@@ -299,7 +313,7 @@ export class KitchenScene extends Phaser.Scene {
 
     if (this.level.orderBoard) {
       this.chalk = this.add.graphics();
-      this.chalkIcons = Array.from({ length: this.level.queue.max }, () => this.add.image(0, 0, 'item-salad').setScale(0.5).setVisible(false));
+      this.chalkIcons = Array.from({ length: this.queue.max }, () => this.add.image(0, 0, 'item-salad').setScale(0.5).setVisible(false));
     }
     this.steps = this.add.graphics();
     // The empty purchase spot shows a faint broom and lock; bought tools take their place.
@@ -319,6 +333,7 @@ export class KitchenScene extends Phaser.Scene {
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,E') as typeof this.keys;
     const toolNames = this.tools.map((t) => this.level.shop.find((i) => i.id === t.id)?.title ?? t.id).join(' · ');
     hud.mount(this.level, {
+      shift: { n: this.shiftNo, of: this.level.shifts.length, title: this.shiftData.title },
       coins: this.save.coins,
       labels: this.toolSlot && this.tools.length ? { [this.toolSlot.id]: toolNames } : {},
     });
@@ -366,7 +381,7 @@ export class KitchenScene extends Phaser.Scene {
     // A kitchen that keeps its customers waiting gets another one on top.
     if (this.timerOn && this.started && this.waiting().length > 0) {
       this.sinceArrival += dt;
-      if (this.sinceArrival >= this.level.queue.nextAfterSec && openOrders(this.shift).length < this.level.queue.max) {
+      if (this.sinceArrival >= this.queue.nextAfterSec && openOrders(this.shift).length < this.queue.max) {
         this.shift = arrive(this.shift);
         this.sinceArrival = 0;
       }
@@ -391,7 +406,7 @@ export class KitchenScene extends Phaser.Scene {
       .setFlipX(mirrored && customerOriginX(order.customer) !== 0.5);
     sprite.play(`${order.customer}-walk`);
     this.customerLayer.add(sprite);
-    const data = this.level.orders.find((o) => orderId(o) === order.id);
+    const data = this.shiftData.orders.find((o) => orderId(o) === order.id);
     const customer: Customer = {
       order,
       sprite,
@@ -417,17 +432,25 @@ export class KitchenScene extends Phaser.Scene {
 
   /** Bank the shift's coins and open the shop. */
   private closeShift(): void {
+    const key = shiftKey(this.level.id, this.shiftNo);
+    const completedShifts = [...new Set([...this.save.completedShifts, key])];
     this.save = {
       ...this.save,
       coins: this.save.coins + ledgerTotal(this.ledger),
-      completedLevels: [...new Set([...this.save.completedLevels, this.level.id])],
-      stars: { ...this.save.stars, [this.level.id]: bestStars(this.save.stars[this.level.id], starsFor(unhappyCount(this.shift))) },
+      completedShifts,
+      // the level is done once every shift of it is
+      completedLevels: this.level.shifts.every((_, i) => completedShifts.includes(shiftKey(this.level.id, i + 1)))
+        ? [...new Set([...this.save.completedLevels, this.level.id])]
+        : this.save.completedLevels,
+      stars: { ...this.save.stars, [key]: bestStars(this.save.stars[key], starsFor(unhappyCount(this.shift))) },
     };
     writeSave(this.save);
     const customers = this.shift.orders.map((o, i) => ({ customer: o.customer, happy: this.shift.outcomes[i] === 'served' }));
     overlay.openShop(
       () => ({
         levelNumber: this.level.number,
+        shift: this.shiftNo,
+        shifts: this.level.shifts.length,
         ledger: this.ledger,
         customers,
         failAtUnhappy: this.level.timer.failAtUnhappy,
@@ -453,20 +476,26 @@ export class KitchenScene extends Phaser.Scene {
    */
   showMap(onBack?: () => void): void {
     this.save = loadSave();
-    const states = levelStates(
-      levelMap.levels.map((l) => l.id),
-      listLevels().map((l) => l.id),
-      this.save.completedLevels,
-    );
+    const road = roadShifts();
+    const built = builtShifts();
+    const states = levelStates(road, built, this.save.completedShifts);
+    const next = nextShift(road, built, this.save.completedShifts);
     overlay.openMap(
       {
         background: levelMap.background,
-        nodes: levelMap.levels.map((l) => ({ ...l, state: states[l.id] ?? 'soon', stars: this.save.stars[l.id] ?? 0, current: l.id === this.level.id })),
+        nodes: levelMap.levels.map((l) => ({
+          ...l,
+          current: l.id === this.level.id,
+          shifts: Array.from({ length: l.shifts }, (_, i) => {
+            const key = shiftKey(l.id, i + 1);
+            return { n: i + 1, state: states[key] ?? 'soon', stars: this.save.stars[key] ?? 0, done: this.save.completedShifts.includes(key), next: key === next };
+          }),
+        })),
       },
       {
-        onPlay: (id) => {
+        onPlay: (id, shift) => {
           overlay.close();
-          this.scene.start('kitchen', { levelId: id });
+          this.scene.start('kitchen', { levelId: id, shift });
         },
         onBack,
       },
@@ -526,15 +555,18 @@ export class KitchenScene extends Phaser.Scene {
     });
   }
 
-  /** The dishes of this level and how each is made, for the pause menu. */
+  /** The dishes ordered in this shift and how each is made, for the pause menu. */
   menu(): MenuDish[] {
-    return Object.values(this.level.recipes).map((r) => ({ title: r.title, sprite: r.sprite, recipe: recipeStrip(r) }));
+    const ordered = new Set(this.shiftData.orders.map((o) => o.dish ?? o.clarified?.dish));
+    return Object.entries(this.level.recipes)
+      .filter(([id]) => ordered.has(id))
+      .map(([, r]) => ({ title: r.title, sprite: r.sprite, recipe: recipeStrip(r) }));
   }
 
   /** Tickets of the customers at the window (blank until read) and the order list on the chalkboard. */
   private refreshTickets(): void {
     const views = this.waiting().flatMap((c) => {
-      const data = this.level.orders.find((o) => orderId(o) === c.order.id);
+      const data = this.shiftData.orders.find((o) => orderId(o) === c.order.id);
       if (!data) return [];
       const unread = !remembers(this.state, c.order);
       if (!unread) this.readOnce.add(c.order.id);
@@ -818,8 +850,9 @@ export class KitchenScene extends Phaser.Scene {
       return { station: best, index, frame: toolFrame(this.tools[index]!) };
     }
     if (best.kind === 'sink' && best.slots?.length === 2) {
-      // the upper half of the sink is the rack with clean plates, the lower half the basin
-      const index = this.pos.y < best.rect.y + best.rect.h / 2 ? 0 : 1;
+      // Whichever the chef stands level with: his middle is CHEF_MIDDLE above his feet, and the
+      // rack is above the basin. Level with the basin or anywhere lower is the basin.
+      const index = this.pos.y - CHEF_MIDDLE < (best.slots[0]!.y + best.slots[1]!.y) / 2 ? 0 : 1;
       return { station: best, index, frame: platesFrame(best.slots[index]!) };
     }
     if (best.kind === 'window') {

@@ -310,7 +310,7 @@ export function useSink(state: KitchenState, cfg: KitchenConfig, spot: 'rack' | 
   }
 
   if (isPlate(hand, 'dirty')) {
-    return { state: { ...state, hand: null, plates: { ...plates, dirty: plates.dirty + 1 } }, event: { type: 'in-sink' } };
+    return { state: { ...state, hand: null, plates: { ...plates, dirty: plates.dirty + (hand?.count ?? 1) } }, event: { type: 'in-sink' } };
   }
   if (!hand && plates.dirty > 0) return { state, event: { type: 'wash-start', sec: cfg.washSec } };
   return { state, event: NONE };
@@ -321,10 +321,12 @@ export function finishWash(state: KitchenState): KitchenState {
   return { ...state, plates: { ...state.plates, dirty: state.plates.dirty - 1, clean: state.plates.clean + 1 } };
 }
 
-/** Window sill, the plates end: empty hands pick up a plate a customer has left. */
+/** Window sill, the plates end: empty hands pick up every plate the customers have left, as one stack. */
 export function takeFromSill(state: KitchenState): Result {
-  if (state.hand || state.plates.sill === 0) return { state, event: NONE };
-  return { state: { ...state, hand: DIRTY_PLATE, plates: { ...state.plates, sill: state.plates.sill - 1 } }, event: { type: 'picked', item: DIRTY_PLATE } };
+  const n = state.plates.sill;
+  if (state.hand || n === 0) return { state, event: NONE };
+  const stack: Item = n === 1 ? DIRTY_PLATE : { ...DIRTY_PLATE, count: n };
+  return { state: { ...state, hand: stack, plates: { ...state.plates, sill: 0 } }, event: { type: 'picked', item: stack } };
 }
 
 /** Trash takes anything but plates: a dish (or what was already put on a plate) leaves its dirty plate in hand. */
@@ -382,7 +384,7 @@ export function useWindow(state: KitchenState): Result {
 
 /** Every plate the kitchen owns, wherever it is: for checking that none gets lost. */
 export function plateCount(state: KitchenState): number {
-  const held = (item: Item | null): number => (item && staysOnTable(item) ? 1 : 0);
+  const held = (item: Item | null): number => (item && staysOnTable(item) ? (item.count ?? 1) : 0);
   return state.plates.clean + state.plates.dirty + state.plates.sill + held(state.hand) + state.cells.reduce((n, c) => n + held(c), 0);
 }
 

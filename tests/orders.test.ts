@@ -155,7 +155,7 @@ describe('two customers at the window', () => {
   it('nobody comes after the last order', () => {
     let s = startShift(toOrderDefs(level));
     for (let i = 0; i < 10; i++) s = arrive(s);
-    expect(s.arrived).toBe(level.orders.length);
+    expect(s.arrived).toBe(level.shifts[0]!.orders.length);
   });
 });
 

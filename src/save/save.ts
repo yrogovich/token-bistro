@@ -4,14 +4,17 @@
  */
 
 export const SAVE_KEY = 'token-bistro.save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveData {
   version: number;
   coins: number;
   purchases: string[];
+  /** levels with every shift finished */
   completedLevels: string[];
-  /** best result per level id, 0..3 */
+  /** finished shifts, as "level-1/2" */
+  completedShifts: string[];
+  /** best result per shift key, 0..3 */
   stars: Record<string, number>;
   settings: { timerEnabled: boolean; sound: boolean };
 }
@@ -22,6 +25,7 @@ export function defaultSave(): SaveData {
     coins: 0,
     purchases: [],
     completedLevels: [],
+    completedShifts: [],
     stars: {},
     settings: { timerEnabled: true, sound: true },
   };
@@ -48,10 +52,20 @@ export function writeSave(data: SaveData, storage: Storage = localStorage): void
 
 export function migrate(partial: Partial<SaveData>): SaveData {
   const base = defaultSave();
-  // Add per-version steps here as the shape evolves.
+  let data = partial;
+  // v1 -> v2: a level became three shifts. What was known about the level is its first shift.
+  if ((data.version ?? 1) < 2) {
+    const first = (id: string): string => (id.includes('/') ? id : `${id}/1`);
+    data = {
+      ...data,
+      completedShifts: (data.completedLevels ?? []).map(first),
+      completedLevels: [],
+      stars: Object.fromEntries(Object.entries(data.stars ?? {}).map(([id, n]) => [first(id), n])),
+    };
+  }
   return {
     ...base,
-    ...partial,
+    ...data,
     version: SAVE_VERSION,
     settings: { ...base.settings, ...(partial.settings ?? {}) },
   };

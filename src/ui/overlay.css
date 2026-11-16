@@ -560,33 +560,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
+  gap: 5px;
 }
 
-.map-node:disabled {
-  cursor: default;
-}
-
-.map-node .stars {
-  display: flex;
-  gap: 2px;
-}
-
-.map-node .stars img,
 .map-node .lock {
   width: 32px;
   height: 32px;
   image-rendering: pixelated;
-}
-
-.map-node .stars img.off {
-  opacity: 0.25;
 }
 
 .map-node .plate {
@@ -599,7 +579,7 @@
   font-weight: 700;
 }
 
-.map-node:disabled .plate {
+.map-node.soon .plate {
   background: #d9cdb4;
 }
 
@@ -617,12 +597,57 @@
   margin-top: 3px;
 }
 
-.map-node:not(:disabled):hover .plate,
-.map-node:focus-visible .plate {
-  background: var(--gold);
+/* the shifts of a kitchen: number, then its stars (16×16 art px at 1×) or a lock */
+.map-node .shifts {
+  display: flex;
+  gap: 6px;
 }
 
-.map-node:focus-visible {
+.map-shift {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.map-shift .n {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+}
+
+.map-shift .stars {
+  display: flex;
+}
+
+.map-shift .stars img,
+.map-shift .lock {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+.map-shift .stars img.off {
+  opacity: 0.25;
+}
+
+.map-shift.locked {
+  background: #d9cdb4;
+  cursor: default;
+}
+
+.map-shift.next {
+  border-color: var(--red);
+}
+
+.map-shift:not(:disabled):hover,
+.map-shift:focus-visible {
+  background: var(--gold);
   outline: none;
 }
 

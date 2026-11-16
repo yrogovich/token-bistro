@@ -61,7 +61,7 @@ export class Hud {
   private fadeable: HTMLElement[] = [];
 
   /** Build the HUD for a level. Safe to call again on restart. */
-  mount(level: Level, opts: { coins?: number; labels?: Record<string, string> } = {}): void {
+  mount(level: Level, opts: { coins?: number; labels?: Record<string, string>; shift?: { n: number; of: number; title: string } } = {}): void {
     this.root.replaceChildren();
     this.stage = level.stage;
     this.fadeable = [];
@@ -71,8 +71,8 @@ export class Hud {
       el(
         'div',
         'hud-level',
-        `<div class="num">УРОВЕНЬ ${level.number}</div><div class="title">${level.title}</div>` +
-          (level.subtitle ? `<div class="sub">${level.subtitle}</div>` : ''),
+        `<div class="num">УРОВЕНЬ ${level.number}${opts.shift ? ` · СМЕНА ${opts.shift.n}/${opts.shift.of}` : ''}</div><div class="title">${level.title}</div>` +
+          (opts.shift ? `<div class="sub">${opts.shift.title}</div>` : level.subtitle ? `<div class="sub">${level.subtitle}</div>` : ''),
       ),
     );
 
