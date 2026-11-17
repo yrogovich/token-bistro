@@ -3,14 +3,19 @@ import {
   CLEAN_PLATE,
   DIRTY_PLATE,
   createKitchen,
+  cardOnShelf,
   finishChop,
+  finishRecipe,
   finishWash,
+  grownDish,
+  returnCards,
   plateCount,
   tableOf,
   takeFromSill,
   tickKitchen,
   useBroom,
   usePantry,
+  useShelf,
   useSink,
   useStove,
   useTable,
@@ -28,6 +33,11 @@ const cfg: KitchenConfig = {
     'tomato-salad': { chop: 'tomato', chopSec: 2 },
     'tomato-soup': { chop: 'tomato', cook: true, chopSec: 2, cookSec: 10 },
     'sausage-sandwich': { chop: 'sausage', base: 'bread', chopSec: 2 },
+    bruschetta: { chop: 'tomato', base: 'bread', chopSec: 2 },
+    solyanka: { chop: 'sausage', cook: true, chopSec: 2, cookSec: 10 },
+    'cucumber-salad': { chop: 'cucumber', chopSec: 2 },
+    'veg-salad': { chop: 'tomato', extra: ['cucumber'], chopSec: 2, cardSec: 5 },
+    club: { chop: 'sausage', base: 'bread', extra: ['tomato'], chopSec: 2, cardSec: 6 },
   },
   defaultChopSec: 2,
   defaultCookSec: 10,
@@ -171,6 +181,58 @@ describe('plates', () => {
     expect(loaded.cells[2]).toBeNull();
   });
 
+  it('one product, two dishes: tomato on a bare plate is a salad, on bread a bruschetta', () => {
+    const tomato = chopped(createKitchen(cfg), 0, 'tomato');
+    expect(useTable(withPlate(tomato), cfg, 0).event).toEqual({ type: 'plated', dish: 'tomato-salad' });
+    // bread onto the plate first, then the same chopped tomato
+    let s = useTable(usePantry(tomato, 'bread').state, cfg, 1).state;
+    s = useTable(withPlate(s), cfg, 1).state;
+    expect(useTable(s, cfg, 0).event).toEqual({ type: 'plated', dish: 'bruschetta' });
+    // and without a plate: tomato into the bread
+    const bare = useTable(usePantry(tomato, 'bread').state, cfg, 0);
+    expect(bare.state.hand).toEqual({ kind: 'assembled', ref: 'bruschetta' });
+  });
+
+  it('chopped sausage goes into the pot as solyanka, and the pot remembers what is in it', () => {
+    let s = useTable(chopped(createKitchen(cfg), 0, 'sausage'), cfg, 0).state;
+    expect(s.hand).toEqual({ kind: 'chopped', ref: 'sausage' });
+    s = useStove(s, cfg, 1).state;
+    expect(s.burners[1]).toMatchObject({ ref: 'sausage', dish: 'solyanka' });
+    // a tomato soup on the other burner; the plate takes the one the chef stands at
+    s = useStove(useTable(chopped(s, 1, 'tomato'), cfg, 1).state, cfg, 0).state;
+    s = tickKitchen(s, 10);
+    expect(useStove(withPlate(s), cfg, 1).event).toEqual({ type: 'plated', dish: 'solyanka' });
+    expect(useStove(withPlate(s), cfg, 0).event).toEqual({ type: 'plated', dish: 'tomato-soup' });
+  });
+
+  it('sandwich without a plate: sausage into the bread either way round, then onto a plate', () => {
+    const s = chopped(createKitchen(cfg), 0, 'sausage');
+    const bare = { kind: 'assembled', ref: 'sausage-sandwich' };
+    // bread carried to the sausage: the scraps stay where it was chopped
+    const a = useTable(usePantry(s, 'bread').state, cfg, 0).state;
+    expect(a.hand).toEqual(bare);
+    expect(a.cells[0]).toEqual({ kind: 'leftover', ref: 'sausage' });
+    // sausage carried to the bread
+    const breadDown = useTable(usePantry(s, 'bread').state, cfg, 1).state;
+    const b = useTable(useTable(breadDown, cfg, 0).state, cfg, 1).state;
+    expect(b.hand).toEqual(bare);
+    expect(b.cells[1]).toBeNull();
+    // a product with no recipe on bread does not go into it
+    const cucumber = useTable(chopped(createKitchen(cfg), 0, 'cucumber'), cfg, 0).state; // chopped cucumber in hand
+    const withBread: KitchenState = { ...cucumber, cells: cucumber.cells.map((c, i) => (i === 1 ? { kind: 'ingredient', ref: 'bread' } : c)) };
+    expect(useTable(withBread, cfg, 1).event.type).toBe('placed');
+
+    // plated at the stack, or onto a plate lying on the table
+    expect(useSink(a, cfg, 'rack').state.hand).toEqual({ kind: 'dish', ref: 'sausage-sandwich' });
+    const down = useTable(a, cfg, 2).state;
+    const plated = useTable(withPlate(down), cfg, 2);
+    expect(plated.event).toEqual({ type: 'plated', dish: 'sausage-sandwich' });
+    expect(plated.state.cells[2]).toBeNull();
+    expect(plateCount(plated.state)).toBe(3);
+    // thrown away, nothing is left in hand
+    expect(useTrash(a).state.hand).toBeNull();
+  });
+
   it('a plate with bread can be thrown out: the plate stays, dirty', () => {
     const bread = useTable(usePantry(createKitchen(cfg), 'bread').state, cfg, 0).state;
     const loaded = useTable(withPlate(bread), cfg, 0).state;
@@ -178,7 +240,7 @@ describe('plates', () => {
   });
 
   it('chopped product in hand is plated straight at the stack of clean plates', () => {
-    const s = useTable(choppedOnTable(createKitchen(cfg), 0), cfg, 0).state; // chopped tomato in hand
+    const s = useTable(choppedOnTable(createKitchen(cfg), 0), cfg, 0).state; // chopped cucumber in hand
     const r = useSink(s, cfg, 'rack');
     expect(r.event).toEqual({ type: 'plated', dish: 'tomato-salad' });
     expect(r.state.hand).toEqual({ kind: 'dish', ref: 'tomato-salad' });
@@ -245,5 +307,67 @@ describe('plates', () => {
     const s = usePantry(createKitchen(cfg), 'tomato').state;
     expect(useWindow(s).event).toEqual({ type: 'none' });
     expect(useTrash(s).state.hand).toBeNull();
+  });
+});
+
+describe('bigger dishes and recipe cards (level 2)', () => {
+  const dish = (ref: string) => ({ kind: 'dish', ref }) as const;
+
+  it('a dish grows by one more chopped product, in either order', () => {
+    expect(grownDish(cfg, 'tomato-salad', 'cucumber')).toBe('veg-salad');
+    expect(grownDish(cfg, 'cucumber-salad', 'tomato')).toBe('veg-salad');
+    expect(grownDish(cfg, 'sausage-sandwich', 'tomato')).toBe('club');
+    expect(grownDish(cfg, 'bruschetta', 'sausage')).toBe('club');
+    // not onto soup, not twice the same product, not a salad onto bread
+    expect(grownDish(cfg, 'tomato-soup', 'cucumber')).toBeUndefined();
+    expect(grownDish(cfg, 'tomato-salad', 'tomato')).toBeUndefined();
+    expect(grownDish(cfg, 'tomato-salad', 'sausage')).toBeUndefined();
+  });
+
+  it('a salad in hand takes the chopped cucumber from the table; chopped cucumber goes onto a salad on the table', () => {
+    let s = chopped(createKitchen(cfg), 0, 'cucumber');
+    s = { ...s, hand: dish('tomato-salad') };
+    const a = useTable(s, cfg, 0);
+    expect(a.event).toEqual({ type: 'plated', dish: 'veg-salad' });
+    expect(a.state.hand).toEqual(dish('veg-salad'));
+    expect(a.state.cells[0]).toEqual({ kind: 'leftover', ref: 'cucumber' });
+
+    let t = useTable(chopped(createKitchen(cfg), 0, 'cucumber'), cfg, 0).state; // chopped cucumber in hand
+    t = { ...t, cells: t.cells.map((c, i) => (i === 1 ? dish('tomato-salad') : c)) };
+    const b = useTable(t, cfg, 1);
+    expect(b.state.hand).toEqual(dish('veg-salad'));
+    expect(b.state.cells[1]).toBeNull();
+    expect(plateCount(b.state)).toBe(cfg.plates + 1); // the salad's plate was not from this kitchen's rack
+  });
+
+  it('a card comes from the shelf, lies on the table, and makes its dish on a clean plate', () => {
+    let s = createKitchen(cfg);
+    expect(cardOnShelf(s, cfg, 'club')).toBe(true);
+    expect(useShelf(s, cfg, 'tomato-salad').event.type).toBe('none'); // no card for a plain salad
+    s = useShelf(s, cfg, 'club').state;
+    expect(s.hand).toEqual({ kind: 'card', ref: 'club' });
+    expect(cardOnShelf(s, cfg, 'club')).toBe(false);
+    s = useTable(s, cfg, 2).state;
+    expect(used(tableOf(s))).toBe(1); // the card takes a cell while it is out
+    // empty hands pick the card up again (to carry it back); a clean plate starts the dish
+    expect(useTable(s, cfg, 2).state.hand).toEqual({ kind: 'card', ref: 'club' });
+    s = withPlate(s);
+    const r = useTable(s, cfg, 2);
+    expect(r.event).toEqual({ type: 'recipe-start', slot: 2, sec: 6, dish: 'club' });
+    s = finishRecipe(r.state, 2);
+    expect(s.hand).toEqual(dish('club'));
+    expect(s.cells[2]).toEqual({ kind: 'card', ref: 'club' }); // the card stays while it is needed
+    expect(plateCount(s)).toBe(cfg.plates);
+  });
+
+  it('cards go back to the shelf: from the hand at the shelf or the trash, from the table once nobody needs them', () => {
+    let s = useShelf(createKitchen(cfg), cfg, 'veg-salad').state;
+    expect(useShelf(s, cfg, 'club').state.hand).toBeNull();
+    expect(useTrash(s).event).toEqual({ type: 'card-returned' });
+    expect(useTrash(s).state.hand).toBeNull();
+    s = useTable(s, cfg, 0).state;
+    s = useTable(useShelf(s, cfg, 'club').state, cfg, 1).state;
+    expect(returnCards(s, ['club']).cells.slice(0, 2)).toEqual([null, { kind: 'card', ref: 'club' }]);
+    expect(returnCards(s, ['club', 'veg-salad'])).toBe(s);
   });
 });

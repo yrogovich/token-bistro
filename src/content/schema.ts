@@ -14,7 +14,7 @@ export const RectSchema = z.object({
   h: z.number().positive(),
 });
 
-export const StationKind = z.enum(['window', 'pantry', 'table', 'stove', 'trash', 'sink', 'upgrade-slot', 'back-room']);
+export const StationKind = z.enum(['window', 'pantry', 'table', 'stove', 'trash', 'sink', 'upgrade-slot', 'back-room', 'shelf']);
 
 export const StationSchema = z.object({
   id: z.string(),
@@ -42,6 +42,15 @@ export const StationSchema = z.object({
   tools: z.array(z.object({ id: z.string(), x: z.number(), y: z.number() })).optional(),
   /** table: where the capacity meter sits */
   meter: PointSchema.optional(),
+  /** shelf of recipe cards: where each card stands (centre of its sprite) and which dish it is for */
+  cards: z.array(z.object({ dish: z.string(), x: z.number(), y: z.number() })).optional(),
+  /** the shop item that has to be bought before the station works (the shelf: the recipe cards; the back room: the sous-chef) */
+  unlock: z.string().optional(),
+  /**
+   * back room: where the sous-chef stands behind the pass (feet point) and the cells of his own
+   * table, where his mess piles up while he works. The tray he brings out stands at `slots[0]`.
+   */
+  sous: z.object({ x: z.number(), y: z.number(), desk: z.array(PointSchema).min(1) }).optional(),
 });
 
 export const OrderSchema = z.object({
@@ -58,6 +67,8 @@ export const OrderSchema = z.object({
   how: z.string().optional(),
   /** vague ticket: what the customer answers when asked again */
   clarified: z.object({ dish: z.string(), who: z.string(), what: z.string(), how: z.string() }).optional(),
+  /** a banquet: more dishes on the same ticket, after `dish` */
+  more: z.array(z.string()).min(1).optional(),
 });
 
 export const QueueSchema = z.object({
@@ -73,8 +84,10 @@ export const LevelSchema = z.object({
   number: z.number().int().positive(),
   subtitle: z.string().optional(),
   stage: z.object({ width: z.number().positive(), height: z.number().positive() }),
-  /** texture key of the background image */
+  /** texture key of the background image: assets/<background>.png */
   background: z.string(),
+  /** the window frame drawn over the customers: assets/<image>.png, its top left corner in stage px */
+  windowFront: z.object({ image: z.string(), x: z.number(), y: z.number() }),
   /** walkable area */
   floor: RectSchema,
   /** the chalkboard on the wall (its dark inside): the open orders are listed there */
@@ -104,14 +117,28 @@ export const LevelSchema = z.object({
   /** "What do I do now?" markers: shown after the chef stands still / gets nowhere for this long */
   hints: z.object({
     idleSec: z.number().positive(),
+    /** shuffling about within this many px still counts as standing still */
+    idleRadius: z.number().nonnegative(),
     stuckSec: z.number().positive(),
   }),
   economy: z.object({
+    /** per dish: a banquet pays it for every dish on the ticket */
     orderReward: z.number().nonnegative(),
     maxTip: z.number().nonnegative(),
     latePenalty: z.number().nonnegative(),
     startingWallet: z.number().nonnegative(),
   }),
+  /** the sous-chef in the back room (once the shop item his station unlocks is bought) */
+  sous: z
+    .object({
+      /** coins for every order he takes */
+      price: z.number().nonnegative(),
+      /** seconds before the first dish */
+      startSec: z.number().nonnegative(),
+      /** seconds per dish */
+      secPerDish: z.number().positive(),
+    })
+    .optional(),
   stations: z.array(StationSchema),
   recipes: z.record(
     z.string(),
@@ -124,6 +151,10 @@ export const LevelSchema = z.object({
       chop: z.string(),
       /** a product that goes onto the plate whole, before the chopped one */
       base: z.string().optional(),
+      /** more chopped products: the dish grows out of a smaller one (tomato salad + cucumber) */
+      extra: z.array(z.string()).optional(),
+      /** there is a recipe card for this dish on the shelf: seconds it takes to make by the card */
+      cardSec: z.number().positive().optional(),
       /** the chopped product is cooked in a pot before it is served */
       cook: z.boolean().optional(),
       chopSec: z.number().positive().optional(),
@@ -138,6 +169,8 @@ export const LevelSchema = z.object({
         orders: z.array(OrderSchema),
         /** a busier shift overrides the level's queue */
         queue: QueueSchema.optional(),
+        /** false: no idle hints (the exam) */
+        hints: z.boolean().optional(),
       }),
     )
     .min(1),

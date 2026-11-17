@@ -10,7 +10,7 @@
       "y": 0
     },
     "Customers.dc.html": {
-      "h": 2030,
+      "h": 4035,
       "title": "Клиенты — персонажи и анимации",
       "w": 1280,
       "x": 5440,
@@ -45,7 +45,7 @@
       "y": 920
     },
     "Items.dc.html": {
-      "h": 2460,
+      "h": 4780,
       "title": "Предметы — блюда, плита, стол",
       "w": 1280,
       "x": 1360,
@@ -57,6 +57,20 @@
       "w": 1280,
       "x": 2720,
       "y": 2020
+    },
+    "Bistro.dc.html": {
+      "h": 960,
+      "title": "Уровень 2 — кухня бистро",
+      "w": 1280,
+      "x": 0,
+      "y": 2340
+    },
+    "Restaurant.dc.html": {
+      "h": 960,
+      "title": "Уровень 3 — кухня ресторана",
+      "w": 1280,
+      "x": 0,
+      "y": 3380
     }
   },
   "createdOnFiles": {
@@ -85,7 +99,9 @@
     "Customers.dc.html",
     "Storyboard.dc.html",
     "Items.dc.html",
-    "Map.dc.html"
+    "Map.dc.html",
+    "Bistro.dc.html",
+    "Restaurant.dc.html"
   ],
   "pages": [],
   "title": "Уровень 1 — Заказ и стол"

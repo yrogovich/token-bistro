@@ -302,6 +302,34 @@
   gap: 12px;
 }
 
+.shop-list.many {
+  top: 290px;
+  gap: 8px;
+}
+
+.shop-list.many .shop-item {
+  padding: 8px 12px;
+}
+
+.shop-list.many .shop-item .icon {
+  width: 60px;
+  height: 60px;
+}
+
+.shop-list.many .shop-item .icon img {
+  width: 48px;
+  height: 48px;
+}
+
+.shop-list.many .shop-item .name {
+  font-size: 20px;
+}
+
+.shop-list.many .shop-item .blurb {
+  font-size: 15px;
+  margin-top: 2px;
+}
+
 .shop-list .h {
   color: var(--cream);
   text-shadow: 0 2px 0 var(--ink);

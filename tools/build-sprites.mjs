@@ -5,6 +5,11 @@
 // in headless Chromium and writes the PNGs the game loads from public/assets/:
 //
 //   kitchen-bg.png      the kitchen without anything that moves (1280×800)
+//   bistro-bg.png       the same for level 2, from the Bistro board; bistro-window.png its window layer
+//   resto-bg.png        level 3, from the Restaurant board; resto-window.png cuts two openings: the window
+//                       and the pass to the back room, where the sous-chef stands behind his shelf
+//   sous-chef.png       the sous-chef (Мастер на все руки of the SousChefs board), 4 states × 4 frames,
+//                       120×114 each (40×38 art px at 3×)
 //   slot-ghost.png      the faint broom and the lock on the empty purchase spot (shown until a tool is bought)
 //   chef.png            10 states × 4 frames, 144×126 each (48×42 art px at 3×)
 //   items/<name>.png    products (8×8 art px at 6×) and table/stove items (24×30 at 2×)
@@ -155,11 +160,121 @@ const front = await page.evaluate(
 writeFileSync(`${OUT}/window-front.png`, Buffer.from(front, 'base64'));
 await page.close();
 
+// ---------- 1c. the bistro (level 2): its board is the pixel scene alone ----------
+// Same art scale; the window moved 96 art px to the left, so its opening and layer did too.
+const BISTRO_WINDOW = {
+  opening: { x: WINDOW.opening.x - 288, y: WINDOW.opening.y, width: WINDOW.opening.width, height: WINDOW.opening.height },
+  layer: { x: WINDOW.layer.x - 288, y: WINDOW.layer.y, width: WINDOW.layer.width, height: WINDOW.layer.height },
+};
+page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+await page.setContent(board('Bistro'));
+await page.screenshot({ path: `${OUT}/bistro-bg.png`, clip: { x: 0, y: 0, width: 1280, height: 800 } });
+await page.evaluate(() => {
+  document.querySelector('svg[viewBox="0 0 426 266"] > g[clip-path]').style.visibility = 'hidden';
+});
+const bAround = await shot(BISTRO_WINDOW.layer);
+await page.evaluate(() => {
+  const scene = document.querySelector('svg[viewBox="0 0 426 266"]');
+  document.querySelector('body > div').style.background = 'transparent';
+  let after = false;
+  [...scene.children].forEach((c) => {
+    if (c.tagName === 'g' && c.getAttribute('clip-path')) after = true;
+    else if (!after) c.style.visibility = 'hidden';
+  });
+});
+const bOnSill = await shot(BISTRO_WINDOW.layer);
+// only the window's own parts are painted after its view, as on the stall's board
+const bFront = await page.evaluate(
+  async ({ around, onSill, W }) => {
+    const load = (b64) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = 'data:image/png;base64,' + b64; });
+    const [a, b] = await Promise.all([load(around), load(onSill)]);
+    const c = document.createElement('canvas');
+    c.width = W.layer.width;
+    c.height = W.layer.height;
+    const g = c.getContext('2d');
+    g.drawImage(a, 0, 0);
+    g.clearRect(W.opening.x - W.layer.x, W.opening.y - W.layer.y, W.opening.width, W.opening.height);
+    g.save();
+    g.beginPath();
+    g.rect(W.opening.x - W.layer.x, W.opening.y - W.layer.y, W.opening.width, W.opening.height);
+    g.clip();
+    g.drawImage(b, 0, 0);
+    g.restore();
+    return c.toDataURL('image/png').split(',')[1];
+  },
+  { around: bAround, onSill: bOnSill, W: BISTRO_WINDOW },
+);
+writeFileSync(`${OUT}/bistro-window.png`, Buffer.from(bFront, 'base64'));
+await page.close();
+
+// ---------- 1d. the restaurant (level 3): two openings in its front layer ----------
+// The window (its view in a group with clip-path) and the pass to the back room, above the pass's
+// shelf (its inside is the group data-part="pass-back"). What stands in front of the people in them
+// is painted back into the openings: the window's sill and pots (after its view) and the pass's
+// frame, lamps and shelf (data-part="pass-front"). Keep in sync with resto_art.py's PASS and the
+// back-room station in content/levels/level-3.json.
+const RESTO = {
+  layer: { x: 30, y: 160, width: 580, height: 140 },
+  openings: [
+    { x: 106 * 3 + 1, y: 58 * 3 + 1, width: 74 * 3, height: 32 * 3 },
+    { x: 14 * 3 + 1, y: 56 * 3 + 1, width: 76 * 3, height: 33 * 3 },
+  ],
+};
+page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+await page.setContent(board('Restaurant'));
+await page.screenshot({ path: `${OUT}/resto-bg.png`, clip: { x: 0, y: 0, width: 1280, height: 800 } });
+const rAround = await shot(RESTO.layer);
+await page.evaluate(() => {
+  const scene = document.querySelector('svg[viewBox="0 0 426 266"]');
+  document.querySelector('body > div').style.background = 'transparent';
+  let after = false;
+  [...scene.children].forEach((c) => {
+    if (c.tagName === 'g' && c.getAttribute('clip-path')) {
+      after = true;
+      c.style.visibility = 'hidden';
+    } else if (!after && c.getAttribute('data-part') !== 'pass-front') c.style.visibility = 'hidden';
+  });
+});
+const rOnTop = await shot(RESTO.layer);
+const rFront = await page.evaluate(
+  async ({ around, onTop, R }) => {
+    const load = (b64) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = 'data:image/png;base64,' + b64; });
+    const [a, b] = await Promise.all([load(around), load(onTop)]);
+    const c = document.createElement('canvas');
+    c.width = R.layer.width;
+    c.height = R.layer.height;
+    const g = c.getContext('2d');
+    g.drawImage(a, 0, 0);
+    for (const o of R.openings) {
+      g.clearRect(o.x - R.layer.x, o.y - R.layer.y, o.width, o.height);
+      g.save();
+      g.beginPath();
+      g.rect(o.x - R.layer.x, o.y - R.layer.y, o.width, o.height);
+      g.clip();
+      g.drawImage(b, 0, 0);
+      g.restore();
+    }
+    return c.toDataURL('image/png').split(',')[1];
+  },
+  { around: rAround, onTop: rOnTop, R: RESTO },
+);
+writeFileSync(`${OUT}/resto-window.png`, Buffer.from(rFront, 'base64'));
+await page.close();
+
 // ---------- 2. products: 8×8 art px -> 48×48 ----------
 const svgPage = (viewBox, w, h, inner) =>
   `<body style="margin:0;background:transparent"><svg viewBox="${viewBox}" width="${w}" height="${h}" shape-rendering="crispEdges" style="display:block">${inner}</svg></body>`;
 
 page = await browser.newPage({ viewport: { width: 48, height: 48 } });
+// the bistro's products (level 2) stand on the Items board after their marker, in this order
+const BISTRO_PRODUCTS = ['lettuce', 'mushroom', 'crepe', 'cheese'];
+{
+  const itemsBoard = readFileSync(`${SRC}/Items.dc.html`, 'utf8');
+  const from = itemsBoard.indexOf('<!-- level2-products -->');
+  const found = [...itemsBoard.slice(from).matchAll(/<svg([^>]*)>([\s\S]*?)<\/svg>/g)].filter((m) => m[1].includes('viewBox="0 0 8 8"'));
+  if (from === -1 || found.length < BISTRO_PRODUCTS.length) throw new Error('Items board: bistro products not found');
+  BISTRO_PRODUCTS.forEach((name, i) => (produce[name] = found[i][2]));
+}
 for (const [name, inner] of Object.entries(produce)) {
   await page.setContent(svgPage('0 0 8 8', 48, 48, inner));
   await page.screenshot({ path: `${OUT}/items/${name}.png`, omitBackground: true });
@@ -172,7 +287,13 @@ const ITEM_NAMES = [
   // "Мусор и тарелки"
   'scraps', 'crumpled', 'bubble_flat', 'plates_1', 'plates_2', 'plates_3', 'dirty_1', 'dirty_3',
   // "Новые продукты и блюда"
-  'cucumber_cut', 'sausage_cut', 'plate_bread', 'sandwich', 'salad_cucumber',
+  'cucumber_cut', 'sausage_cut', 'plate_bread', 'sandwich', 'salad_cucumber', 'sandwich_bare',
+  'bruschetta', 'solyanka', 'bruschetta_bare',
+  // "Уровень 2: бистро"
+  'card', 'lettuce_cut', 'mushroom_cut', 'cheese_cut', 'plate_crepe', 'crepe_cheese', 'crepe_cheese_bare', 'crepe_mushroom',
+  'crepe_mushroom_bare', 'crepe_full', 'salad_green', 'cheese_plate', 'salad_cheese', 'soup_mushroom',
+  // "Уровень 3: ресторан"
+  'caprese', 'tray',
 ];
 page = await browser.newPage({ viewport: { width: 48, height: 60 } });
 await page.setContent(board('Items'));
@@ -215,7 +336,8 @@ await page.close();
 // ---------- 5. customers ----------
 // rows: walk, wait, happy, angry (frame ids as on the Customers board)
 // prefix of the frame ids on the board; `w`: frame width in art px when it is not the usual 28
-const CUSTOMERS = { hurry: { prefix: 'o' }, grandma: { prefix: 'g' }, kid: { prefix: 'k' }, dogwalker: { prefix: 'd', w: 46 } };
+const CUSTOMERS = { hurry: { prefix: 'o' }, grandma: { prefix: 'g' }, kid: { prefix: 'k' }, dogwalker: { prefix: 'd', w: 46 }, student: { prefix: 's' }, builder: { prefix: 'b' },
+  tourist: { prefix: 'tr' }, artist: { prefix: 'ar' }, critic: { prefix: 'cr' } };
 const ROWS = [['w1', 'w2', 'w3', 'w2'], ['t1', 't2', 't3', 't4'], ['h1', 'h2', 'h3', 'h1'], ['a1', 'a2', 'a3', 'a4']];
 page = await browser.newPage({ viewport: { width: 336, height: 432 } });
 for (const [name, { prefix, w = 28 }] of Object.entries(CUSTOMERS)) {
@@ -239,6 +361,27 @@ for (const [name, { prefix, w = 28 }] of Object.entries(CUSTOMERS)) {
   );
   await page.screenshot({ path: `${OUT}/customers/${name}.png`, omitBackground: true });
 }
+
+// ---------- 6. the sous-chef: Мастер на все руки (frame ids u-…) of the SousChefs board ----------
+// rows: idle, run, work, coming back with the plate
+const SOUS_ROWS = [['i1', 'i2', 'i1', 'i4'], ['r1', 'r2', 'r3', 'r2'], ['w1', 'w2', 'w3', 'w4'], ['c1', 'c2', 'c3', 'c2']];
+page = await browser.newPage({ viewport: { width: 480, height: 456 } });
+await page.setContent(board('SousChefs'));
+await page.evaluate((ROWS) => {
+  const defs = document.querySelector('svg[width="0"]');
+  document.documentElement.style.background = 'transparent';
+  document.body.style.cssText = 'margin:0;background:transparent';
+  document.body.innerHTML = '';
+  document.body.appendChild(defs);
+  const sheet = document.createElement('div');
+  sheet.style.cssText = 'display:grid;grid-template-columns:repeat(4,120px);width:480px';
+  sheet.innerHTML = ROWS.flat()
+    .map((f) => `<svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" style="display:block"><use href="#u-${f}"/></svg>`)
+    .join('');
+  document.body.appendChild(sheet);
+}, SOUS_ROWS);
+await page.screenshot({ path: `${OUT}/sous-chef.png`, omitBackground: true });
+await page.close();
 
 await browser.close();
 console.log(`kitchen-bg.png, chef.png (${frames} frames), ${Object.keys(produce).length + items.length} items -> ${OUT}`);

@@ -17,6 +17,7 @@ export function toOrderDefs(level: Level, n = 1): OrderDef[] {
       vague: o.vague,
       acceptAnyChance: o.acceptAnyChance,
       clarifiedDish: o.clarified?.dish,
+      ...(o.more ? { more: o.more } : {}),
     }));
 }
 

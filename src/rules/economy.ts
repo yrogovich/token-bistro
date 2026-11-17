@@ -11,6 +11,8 @@ export interface Payout {
   reward: number;
   tip: number;
   penalty: number;
+  /** paid out of the shift's takings: the sous-chef's work */
+  fee?: number;
   total: number;
   happy: boolean;
 }
@@ -20,9 +22,21 @@ export function tipFor(p: Patience, cfg: EconomyConfig): number {
   return Math.round(fraction(p) * cfg.maxTip);
 }
 
-export function payoutForDelivered(p: Patience, cfg: EconomyConfig): Payout {
+/** The order is closed. `dishes`: how many it took (a banquet's last dish: 1; the sous-chef's tray: all of them). */
+export function payoutForDelivered(p: Patience, cfg: EconomyConfig, dishes = 1): Payout {
   const tip = tipFor(p, cfg);
-  return { reward: cfg.orderReward, tip, penalty: 0, total: cfg.orderReward + tip, happy: true };
+  const reward = cfg.orderReward * dishes;
+  return { reward, tip, penalty: 0, total: reward + tip, happy: true };
+}
+
+/** One dish of a banquet handed over: paid for, the tip comes with the last one. */
+export function payoutForPart(cfg: EconomyConfig): Payout {
+  return { reward: cfg.orderReward, tip: 0, penalty: 0, total: cfg.orderReward, happy: true };
+}
+
+/** The sous-chef takes an order: his work is paid for at once, whatever comes of it. */
+export function payoutForSous(price: number): Payout {
+  return { reward: 0, tip: 0, penalty: 0, fee: price, total: -price, happy: true };
 }
 
 /** Customer left: no reward, a small penalty, and one more unhappy customer. */
@@ -40,19 +54,26 @@ export interface Ledger {
   orders: number;
   tips: number;
   penalties: number;
+  /** what the sous-chef cost */
+  fees: number;
 }
 
 export function emptyLedger(): Ledger {
-  return { orders: 0, tips: 0, penalties: 0 };
+  return { orders: 0, tips: 0, penalties: 0, fees: 0 };
 }
 
 export function record(ledger: Ledger, payout: Payout): Ledger {
-  return { orders: ledger.orders + payout.reward, tips: ledger.tips + payout.tip, penalties: ledger.penalties + payout.penalty };
+  return {
+    orders: ledger.orders + payout.reward,
+    tips: ledger.tips + payout.tip,
+    penalties: ledger.penalties + payout.penalty,
+    fees: ledger.fees + (payout.fee ?? 0),
+  };
 }
 
 /** A shift never costs the player coins they already had. */
 export function ledgerTotal(ledger: Ledger): number {
-  return Math.max(0, ledger.orders + ledger.tips - ledger.penalties);
+  return Math.max(0, ledger.orders + ledger.tips - ledger.penalties - ledger.fees);
 }
 
 export function applyPayout(wallet: number, payout: Payout): number {

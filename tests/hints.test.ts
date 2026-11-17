@@ -6,14 +6,17 @@ import { nextStep, type Hint } from '@/rules/hints';
 import {
   createKitchen,
   finishChop,
+  finishRecipe,
   finishWash,
   plateCount,
+  returnCards,
   tableOf,
   takeFromSill,
   tickKitchen,
   useBroom,
   useNote,
   usePantry,
+  useShelf,
   useSink,
   useStove,
   useTable,
@@ -21,41 +24,57 @@ import {
   type KitchenConfig,
   type KitchenState,
 } from '@/rules/kitchen';
-import { arrive, currentOrder, expireOrder, isShiftOver, openOrders, remembers, startShift, unhappyCount, useOrderWindow, type ShiftState } from '@/rules/orders';
+import { arrive, currentOrder, expectedDish, expireOrder, isShiftOver, openOrders, remembers, startShift, unhappyCount, useOrderWindow, wantedDishes, type ShiftState } from '@/rules/orders';
+import { FREE, tickSous, useBackRoom, type SousState } from '@/rules/sous';
 import { used } from '@/rules/table';
 
-const level = LevelSchema.parse(JSON.parse(readFileSync('content/levels/level-1.json', 'utf8')));
-const cfg: KitchenConfig = {
-  table: level.table,
-  burners: 2,
-  recipes: level.recipes,
-  defaultChopSec: 2,
-  defaultCookSec: 10,
-  plates: level.plates.count,
-  washSec: level.plates.washSec,
-};
+const read = (id: string) => LevelSchema.parse(JSON.parse(readFileSync(`content/levels/${id}.json`, 'utf8')));
+const kitOf = (lv: ReturnType<typeof read>) => ({
+  level: lv,
+  cfg: {
+    table: lv.table,
+    burners: 2,
+    recipes: lv.recipes,
+    defaultChopSec: 2,
+    defaultCookSec: 10,
+    plates: lv.plates.count,
+    washSec: lv.plates.washSec,
+  } satisfies KitchenConfig,
+});
+type Kit = ReturnType<typeof kitOf>;
+const KIT1 = kitOf(read('level-1'));
+const KIT2 = kitOf(read('level-2'));
+const KIT3 = kitOf(read('level-3'));
+const { level, cfg } = KIT1;
 
 interface Game {
   k: KitchenState;
   s: ShiftState;
+  /** the sous-chef, in a kitchen that has one */
+  sous?: SousState;
 }
-const start = (shift = 1): Game => ({ k: createKitchen(cfg), s: startShift(toOrderDefs(level, shift)) });
-const hint = (g: Game, tools: string[] = []) => nextStep(g.k, g.s, cfg, { customerWaiting: true, tools });
+const start = (shift = 1, kit: Kit = KIT1): Game => ({ k: createKitchen(kit.cfg), s: startShift(toOrderDefs(kit.level, shift)), sous: FREE });
+const hint = (g: Game, tools: string[] = [], kit: Kit = KIT1) =>
+  nextStep(g.k, g.s, kit.cfg, { customerWaiting: true, tools, sous: tools.includes('sous-chef') ? (g.sous ?? FREE) : undefined });
+/** Seconds of the sous-chef's work that pass with every press of E in the playthroughs. */
+const SEC_PER_PRESS = 1.5;
 const step = (h: Hint) => `${h.station}:${h.action}`;
 
 /** Press E where the hint points. */
-function follow(g: Game, h: Hint): Game {
+function follow(g: Game, h: Hint, kit: Kit = KIT1): Game {
+  const { cfg } = kit;
   switch (h.station) {
     case 'window': {
       if (h.spot === 'plates') return { ...g, k: takeFromSill(g.k).state };
       const r = useOrderWindow(g.k, g.s, 0);
-      return { k: r.kitchen, s: r.shift };
+      return { ...g, k: r.kitchen, s: r.shift };
     }
     case 'pantry':
       return { ...g, k: usePantry(g.k, h.item!).state };
     case 'table': {
       const slot = h.slot ?? 0;
       const r = useTable(g.k, cfg, slot);
+      if (r.event.type === 'recipe-start') return { ...g, k: finishRecipe(r.state, slot) };
       return { ...g, k: r.event.type === 'chop-start' ? finishChop(r.state, slot) : r.state };
     }
     case 'stove':
@@ -66,34 +85,45 @@ function follow(g: Game, h: Hint): Game {
     }
     case 'trash':
       return { ...g, k: useTrash(g.k).state };
+    case 'shelf':
+      return { ...g, k: useShelf(g.k, cfg, h.item!).state };
     case 'tool':
       return { ...g, k: h.tool === 'broom' ? useBroom(g.k).state : useNote(g.k, openOrders(g.s).map((o) => o.id)).state };
+    case 'back-room': {
+      const r = useBackRoom(g.k, g.s, g.sous ?? FREE, kit.level.sous!);
+      return { k: r.kitchen, s: r.shift, sous: r.sous };
+    }
   }
 }
 
 /** One hint, or (when there is none) ten seconds of waiting for the pot. */
-function advance(g: Game, tools: string[] = [], trail?: Hint[]): Game {
-  const h = hint(g, tools);
+function advance(g: Game, tools: string[] = [], trail?: Hint[], kit: Kit = KIT1): Game {
+  const h = hint(g, tools, kit);
   if (!h) {
-    // the only time there is nothing to do is while the pot is on
-    expect(g.k.burners.some((b) => b && b.remainingSec > 0)).toBe(true);
-    return { ...g, k: tickKitchen(g.k, 10) };
+    // the only time there is nothing to do is while the pot is on, or the sous-chef is busy
+    const working = g.sous?.status === 'working';
+    expect(working || g.k.burners.some((b) => b && b.remainingSec > 0)).toBe(true);
+    return { ...g, k: tickKitchen(g.k, 10), sous: g.sous && tickSous(g.sous, 10) };
   }
-  const next = follow(g, h);
+  const next = follow(g, h, kit);
+  if (next.sous) next.sous = tickSous(next.sous, SEC_PER_PRESS);
   expect(next, `hint ${JSON.stringify(h)} changed nothing`).not.toEqual(g);
-  expect(plateCount(next.k), `a plate got lost at ${JSON.stringify(h)}`).toBe(level.plates.count);
+  expect(plateCount(next.k), `a plate got lost at ${JSON.stringify(h)}`).toBe(kit.level.plates.count);
   trail?.push(h);
   return next;
 }
 
 /** Play the whole shift doing only what the hints say. Returns every hint followed. */
-function playByHints(tools: string[] = [], queued = false, shift = 1): { g: Game; trail: Hint[] } {
-  let g = start(shift);
+function playByHints(tools: string[] = [], queued = false, shift = 1, kit: Kit = KIT1): { g: Game; trail: Hint[] } {
+  let g = start(shift, kit);
   const trail: Hint[] = [];
-  for (let i = 0; i < 900 && !isShiftOver(g.s); i++) {
+  for (let i = 0; i < 1500 && !isShiftOver(g.s); i++) {
     // a slow kitchen: the second customer is always already there
-    if (queued && openOrders(g.s).length < level.queue.max) g = { ...g, s: arrive(g.s) };
-    g = advance(g, tools, trail);
+    if (queued && openOrders(g.s).length < kit.level.queue.max) g = { ...g, s: arrive(g.s) };
+    g = advance(g, tools, trail, kit);
+    // the scene puts back the cards nobody at the window wants any more
+    const wanted = wantedDishes(g.s);
+    if (wanted) g = { ...g, k: returnCards(g.k, wanted) };
   }
   return { g, trail };
 }
@@ -137,6 +167,17 @@ describe('idle hints: the next useful step', () => {
       'table:plate',
       'window:serve',
     ]);
+  });
+
+  it('a sandwich made without a plate is sent to the plates, in hand or left on the table', () => {
+    let g = start();
+    while (g.s.current < 2 || expectedDish(g.s) === null) g = advance(g);
+    const bare = { kind: 'assembled' as const, ref: 'sausage-sandwich' };
+    expect(hint({ ...g, k: { ...g.k, hand: bare } })).toEqual({ station: 'sink', action: 'plate', spot: 'rack' });
+    const free = g.k.cells.findIndex((c) => c === null);
+    const onTable = { ...g.k, hand: null, cells: g.k.cells.map((c, i) => (i === free ? bare : c)) };
+    expect(hint({ ...g, k: onTable })).toEqual({ station: 'sink', action: 'take-plate', spot: 'rack' });
+    expect(hint({ ...g, k: { ...onTable, hand: { kind: 'plate', ref: 'clean' }, plates: { ...onTable.plates, clean: 2 } } })).toEqual({ station: 'table', action: 'plate', slot: free });
   });
 
   it('sends soup through the stove and fetches the plate while it cooks', () => {
@@ -287,5 +328,110 @@ describe('patience runs out', () => {
     expect(unhappyCount(r.shift)).toBe(1);
     expect(currentOrder(r.shift)?.id).toBe('order-2');
     expect(r.kitchen.cells.filter(Boolean)).toEqual([{ kind: 'leftover', ref: 'scroll' }]);
+  });
+});
+
+describe('level 2, the bistro: bigger dishes and recipe cards', () => {
+  const presses = (trail: Hint[]) => trail.length;
+  for (const shift of [1, 2, 3]) {
+    for (const queued of [false, true]) {
+      const two = queued ? ', two at the window' : '';
+      it(`shift ${shift} by hand can be finished by the hints alone${two}`, () => {
+        const { g, trail } = playByHints([], queued, shift, KIT2);
+        expect(isShiftOver(g.s)).toBe(true);
+        expect(unhappyCount(g.s)).toBe(0);
+        expect(trail.some((h) => h.station === 'shelf')).toBe(false);
+      });
+      it(`shift ${shift} with the recipe cards (and broom, note) goes by the cards${two}`, () => {
+        const { g, trail } = playByHints(['broom', 'note', 'recipes'], queued, shift, KIT2);
+        expect(isShiftOver(g.s)).toBe(true);
+        expect(unhappyCount(g.s)).toBe(0);
+        expect(trail.some((h) => h.action === 'by-card')).toBe(true);
+      });
+    }
+  }
+
+  it('the cards save most of the presses of a shift of long dishes', () => {
+    const byHand = presses(playByHints([], false, 1, KIT2).trail);
+    const byCard = presses(playByHints(['recipes'], false, 1, KIT2).trail);
+    expect(byCard).toBeLessThan(byHand * 0.7);
+  });
+
+  it('the signature crêpe by hand: both fillings chopped, the crêpe put down, then the plate goes along them', () => {
+    let g = start(1, KIT2);
+    const trail: Hint[] = [];
+    while (!g.k.delivered.length) g = advance(g, [], trail, KIT2);
+    expect(trail.map(step)).toEqual([
+      'window:read',
+      'pantry:take', 'table:put', 'table:chop',
+      'pantry:take', 'table:put', 'table:chop',
+      'pantry:take', 'table:put',
+      'sink:take-plate', 'table:plate', 'table:plate', 'table:plate',
+      'window:serve',
+    ]);
+  });
+
+  it('the same crêpe by the card: six presses instead of fourteen', () => {
+    let g = start(1, KIT2);
+    const trail: Hint[] = [];
+    while (!g.k.delivered.length) g = advance(g, ['recipes'], trail, KIT2);
+    expect(trail.map(step)).toEqual(['window:read', 'shelf:take-card', 'table:put', 'sink:take-plate', 'table:by-card', 'window:serve']);
+  });
+});
+
+
+describe('level 3, the restaurant: banquets and the sous-chef', () => {
+  const SETS: [string, string[]][] = [
+    ['by hand', []],
+    ['with the cards', ['broom', 'note', 'recipes']],
+    ['with the sous-chef', ['note', 'recipes', 'sous-chef']],
+  ];
+  for (const shift of [1, 2, 3]) {
+    for (const [name, tools] of SETS) {
+      for (const queued of [false, true]) {
+        it(`shift ${shift} ${name} can be finished by the hints alone${queued ? ', two at the window' : ''}`, () => {
+          const { g, trail } = playByHints(tools, queued, shift, KIT3);
+          expect(isShiftOver(g.s)).toBe(true);
+          expect(unhappyCount(g.s)).toBe(0);
+          expect(trail.some((h) => h.station === 'back-room')).toBe(tools.includes('sous-chef'));
+        });
+      }
+    }
+  }
+
+  it('the banquet goes to the sous-chef: the ticket is carried to the door, the tray brought back', () => {
+    let g = start(1, KIT3);
+    const trail: Hint[] = [];
+    const tools = ['sous-chef'];
+    g = { ...g, s: arrive(g.s) };
+    while (!trail.some((h) => h.action === 'take-tray')) g = advance(g, tools, trail, KIT3);
+    const steps = trail.map(step);
+    const read = steps.indexOf('window:read', steps.indexOf('window:read') + 1);
+    expect(steps.slice(read, read + 3)).toEqual(['window:read', 'table:take-ticket', 'back-room:hand-over']);
+  });
+
+  it('a banquet by hand piles up on the table; given to the sous-chef it takes one cell', () => {
+    // the grandma's jubilee alone: four dishes
+    const banquetOnly = (tools: string[]): number => {
+      let g = start(1, KIT3);
+      g = { ...g, s: { ...g.s, outcomes: g.s.outcomes.map((o, i) => (i === 0 ? 'served' : o)), current: 1, arrived: 2 } };
+      let most = 0;
+      while (g.s.current < 2) {
+        g = advance(g, tools, undefined, KIT3);
+        most = Math.max(most, used(tableOf(g.k)));
+      }
+      return most;
+    };
+    const byHand = banquetOnly([]);
+    const bySous = banquetOnly(['sous-chef']);
+    expect(byHand).toBeGreaterThanOrEqual(5);
+    expect(bySous).toBe(1);
+  });
+
+  it('the sous-chef is not worth it for one salad: the hints never send him a single dish', () => {
+    const { trail } = playByHints(['sous-chef'], true, 3, KIT3);
+    const handed = trail.filter((h) => h.action === 'hand-over').length;
+    const banquets = KIT3.level.shifts[2]!.orders.filter((o) => o.more).length;
+    expect(handed).toBe(banquets);
   });
 });

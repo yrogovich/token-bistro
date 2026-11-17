@@ -15,4 +15,9 @@ describe('recipe strip', () => {
   it('a sandwich: only the sausage is chopped, the bread joins after the knife', () => {
     expect(row({ chop: 'sausage', base: 'bread' })).toBe('sausage arrow knife plus bread arrow plate');
   });
+
+  it('a bigger dish: everything that is chopped joined by plus, then the knife, then the base', () => {
+    expect(row({ chop: 'tomato', extra: ['cucumber'] })).toBe('tomato plus cucumber arrow knife arrow plate');
+    expect(row({ chop: 'sausage', base: 'bread', extra: ['tomato'] })).toBe('sausage plus tomato arrow knife plus bread arrow plate');
+  });
 });

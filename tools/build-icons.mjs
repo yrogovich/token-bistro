@@ -69,6 +69,10 @@ function iconsAfter(marker, box, names) {
 }
 iconsAfter('<!-- recipe-icons -->', '0 0 16 16', ['knife', 'pot', 'plate']);
 iconsAfter('<!-- recipe-joiners -->', '0 0 8 8', ['arrow', 'plus']);
+// the recipe cards in the shop (level 2)
+iconsAfter('<!-- level2-icons -->', '0 0 16 16', ['recipes']);
+// the sous-chef in the shop (level 3)
+iconsAfter('<!-- level3-icons -->', '0 0 16 16', ['sous-chef']);
 
 for (const [name, svg] of Object.entries(ICONS)) writeFileSync(`${OUT}/ui/${name}.svg`, svg);
 

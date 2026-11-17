@@ -144,6 +144,7 @@ class Overlay {
           ${row('Заказы', `+${v.ledger.orders}`)}
           ${row('Чаевые за скорость', `+${v.ledger.tips}`)}
           ${v.ledger.penalties > 0 ? row('Опоздания', `−${v.ledger.penalties}`) : ''}
+          ${v.ledger.fees > 0 ? row('Су-шефу', `−${v.ledger.fees}`) : ''}
         </div>
         <div class="rule"></div>
         <div class="total"><span>Всего</span><span class="px">+${ledgerTotal(v.ledger)}</span></div>
@@ -159,6 +160,8 @@ class Overlay {
     `;
 
     const list = screen.querySelector('.shop-list')!;
+    // three tools and more: smaller cards, so the list stays above the road
+    list.classList.toggle('many', v.items.length > 2);
     for (const item of v.items) {
       const owned = v.owned.includes(item.id);
       const card = el('div', `shop-item${owned ? ' owned' : ''}`);

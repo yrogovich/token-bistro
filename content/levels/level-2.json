@@ -1,0 +1,645 @@
+{
+  "id": "level-2",
+  "title": "Рецепты",
+  "number": 2,
+  "subtitle": "Бистро: длинные блюда",
+  "stage": {
+    "width": 1280,
+    "height": 800
+  },
+  "background": "bistro-bg",
+  "windowFront": {
+    "image": "bistro-window",
+    "x": 142,
+    "y": 160
+  },
+  "floor": {
+    "x": 31,
+    "y": 310,
+    "w": 1212,
+    "h": 406
+  },
+  "orderBoard": {
+    "x": 520,
+    "y": 187,
+    "w": 120,
+    "h": 63
+  },
+  "chefStart": {
+    "x": 661,
+    "y": 670
+  },
+  "chef": {
+    "speed": 340
+  },
+  "table": {
+    "capacity": 8,
+    "warnAt": 6,
+    "warnSlowdown": 0.2,
+    "fullSlowdown": 0.4
+  },
+  "timer": {
+    "enabled": true,
+    "defaultPatienceSec": 110,
+    "failAtUnhappy": 3
+  },
+  "plates": {
+    "count": 3,
+    "washSec": 2
+  },
+  "queue": {
+    "max": 2,
+    "nextAfterSec": 25
+  },
+  "hints": {
+    "idleSec": 5,
+    "idleRadius": 110,
+    "stuckSec": 20
+  },
+  "economy": {
+    "orderReward": 15,
+    "maxTip": 10,
+    "latePenalty": 5,
+    "startingWallet": 0
+  },
+  "stations": [
+    {
+      "id": "window",
+      "kind": "window",
+      "rect": {
+        "x": 212,
+        "y": 250,
+        "w": 280,
+        "h": 50
+      },
+      "customer": {
+        "x": 308,
+        "y": 271,
+        "second": 396,
+        "enterFrom": 182,
+        "exitTo": 522
+      },
+      "slots": [
+        {
+          "x": 312,
+          "y": 262
+        },
+        {
+          "x": 464,
+          "y": 250
+        }
+      ],
+      "label": {
+        "text": "Окно: заказ и выдача",
+        "x": 272,
+        "y": 300
+      }
+    },
+    {
+      "id": "shelf",
+      "kind": "shelf",
+      "rect": {
+        "x": 691,
+        "y": 250,
+        "w": 216,
+        "h": 50
+      },
+      "unlock": "recipes",
+      "cards": [
+        {
+          "dish": "salad-cheese",
+          "x": 757,
+          "y": 237
+        },
+        {
+          "dish": "crepe-full",
+          "x": 841,
+          "y": 237
+        }
+      ],
+      "label": {
+        "text": "Полка рецептов",
+        "x": 734,
+        "y": 300,
+        "small": true
+      }
+    },
+    {
+      "id": "crate-lettuce",
+      "kind": "pantry",
+      "item": "lettuce",
+      "name": "Салат",
+      "rect": {
+        "x": 1021,
+        "y": 484,
+        "w": 90,
+        "h": 45
+      },
+      "label": {
+        "text": "Кладовая",
+        "x": 1072,
+        "y": 645
+      }
+    },
+    {
+      "id": "crate-mushroom",
+      "kind": "pantry",
+      "item": "mushroom",
+      "name": "Грибы",
+      "rect": {
+        "x": 1117,
+        "y": 484,
+        "w": 90,
+        "h": 45
+      }
+    },
+    {
+      "id": "crate-crepe",
+      "kind": "pantry",
+      "item": "crepe",
+      "name": "Блины",
+      "rect": {
+        "x": 1021,
+        "y": 586,
+        "w": 90,
+        "h": 45
+      }
+    },
+    {
+      "id": "crate-cheese",
+      "kind": "pantry",
+      "item": "cheese",
+      "name": "Сыр",
+      "rect": {
+        "x": 1117,
+        "y": 586,
+        "w": 90,
+        "h": 45
+      }
+    },
+    {
+      "id": "table",
+      "kind": "table",
+      "rect": {
+        "x": 452,
+        "y": 398,
+        "w": 418,
+        "h": 177
+      },
+      "slots": [
+        {
+          "x": 508,
+          "y": 436
+        },
+        {
+          "x": 610,
+          "y": 436
+        },
+        {
+          "x": 712,
+          "y": 436
+        },
+        {
+          "x": 814,
+          "y": 436
+        },
+        {
+          "x": 508,
+          "y": 496
+        },
+        {
+          "x": 610,
+          "y": 496
+        },
+        {
+          "x": 712,
+          "y": 496
+        },
+        {
+          "x": 814,
+          "y": 496
+        }
+      ],
+      "label": {
+        "text": "Рабочий стол = контекст",
+        "x": 466,
+        "y": 550
+      },
+      "meter": {
+        "x": 450,
+        "y": 360
+      }
+    },
+    {
+      "id": "stove",
+      "kind": "stove",
+      "rect": {
+        "x": 925,
+        "y": 250,
+        "w": 168,
+        "h": 158
+      },
+      "burners": [
+        {
+          "x": 973,
+          "y": 271
+        },
+        {
+          "x": 1045,
+          "y": 271
+        }
+      ],
+      "cookSec": 10,
+      "label": {
+        "text": "Плита",
+        "x": 996,
+        "y": 420
+      }
+    },
+    {
+      "id": "trash",
+      "kind": "trash",
+      "rect": {
+        "x": 164,
+        "y": 548,
+        "w": 63,
+        "h": 64
+      },
+      "label": {
+        "text": "Мусор",
+        "x": 162,
+        "y": 620,
+        "small": true
+      }
+    },
+    {
+      "id": "sink",
+      "kind": "sink",
+      "rect": {
+        "x": 43,
+        "y": 403,
+        "w": 78,
+        "h": 234
+      },
+      "slots": [
+        {
+          "x": 85,
+          "y": 442
+        },
+        {
+          "x": 85,
+          "y": 523
+        }
+      ],
+      "label": {
+        "text": "Тарелки и мойка",
+        "x": 30,
+        "y": 648,
+        "small": true
+      }
+    },
+    {
+      "id": "upgrade-slot",
+      "kind": "upgrade-slot",
+      "rect": {
+        "x": 290,
+        "y": 602,
+        "w": 125,
+        "h": 86
+      },
+      "tools": [
+        {
+          "id": "broom",
+          "x": 314,
+          "y": 645
+        },
+        {
+          "id": "note",
+          "x": 391,
+          "y": 645
+        }
+      ],
+      "label": {
+        "text": "Место для покупки",
+        "x": 288,
+        "y": 690,
+        "small": true
+      }
+    },
+    {
+      "id": "back-room",
+      "kind": "back-room",
+      "locked": true,
+      "rect": {
+        "x": 1112,
+        "y": 170,
+        "w": 100,
+        "h": 130
+      },
+      "label": {
+        "text": "Задняя комната · ур. 3",
+        "x": 1104,
+        "y": 270,
+        "small": true
+      }
+    }
+  ],
+  "recipes": {
+    "green-salad": {
+      "title": "Зелёный салат",
+      "sprite": "salad_green",
+      "chop": "lettuce",
+      "chopSec": 2
+    },
+    "cheese-plate": {
+      "title": "Сырная тарелка",
+      "sprite": "cheese_plate",
+      "chop": "cheese",
+      "chopSec": 2
+    },
+    "salad-cheese": {
+      "title": "Салат с сыром",
+      "sprite": "salad_cheese",
+      "chop": "lettuce",
+      "extra": [
+        "cheese"
+      ],
+      "chopSec": 2,
+      "cardSec": 5
+    },
+    "crepe-cheese": {
+      "title": "Блин с сыром",
+      "sprite": "crepe_cheese",
+      "chop": "cheese",
+      "base": "crepe",
+      "chopSec": 2
+    },
+    "crepe-mushroom": {
+      "title": "Блин с грибами",
+      "sprite": "crepe_mushroom",
+      "chop": "mushroom",
+      "base": "crepe",
+      "chopSec": 2
+    },
+    "crepe-full": {
+      "title": "Блин с сыром и грибами",
+      "sprite": "crepe_full",
+      "chop": "cheese",
+      "base": "crepe",
+      "extra": [
+        "mushroom"
+      ],
+      "chopSec": 2,
+      "cardSec": 6
+    },
+    "mushroom-soup": {
+      "title": "Грибной суп",
+      "sprite": "soup_mushroom",
+      "chop": "mushroom",
+      "cook": true,
+      "chopSec": 2,
+      "cookSec": 10
+    }
+  },
+  "shifts": [
+    {
+      "title": "Открытие бистро",
+      "orders": [
+        {
+          "tick": 1,
+          "customer": "tourist",
+          "dish": "crepe-full",
+          "vague": false,
+          "patienceSec": 110,
+          "who": "туристка, проездом",
+          "what": "блин с сыром и грибами",
+          "how": "самый фирменный"
+        },
+        {
+          "tick": 2,
+          "customer": "builder",
+          "dish": "salad-cheese",
+          "vague": false,
+          "patienceSec": 110,
+          "who": "строитель, обед",
+          "what": "салат с сыром",
+          "how": "побольше сыра"
+        },
+        {
+          "tick": 3,
+          "customer": "artist",
+          "dish": "salad-cheese",
+          "vague": false,
+          "patienceSec": 110,
+          "who": "художник, с пленэра",
+          "what": "салат с сыром",
+          "how": "как вчера"
+        },
+        {
+          "tick": 4,
+          "customer": "kid",
+          "dish": "mushroom-soup",
+          "vague": false,
+          "patienceSec": 100,
+          "who": "ребёнок, 6 лет",
+          "what": "грибной суп",
+          "how": "тёплый, не острый"
+        },
+        {
+          "tick": 5,
+          "customer": "grandma",
+          "dish": "crepe-full",
+          "vague": false,
+          "patienceSec": 100,
+          "who": "бабушка, для внука",
+          "what": "блин с сыром и грибами",
+          "how": "горячий"
+        }
+      ]
+    },
+    {
+      "title": "Бизнес-ланч",
+      "queue": {
+        "max": 2,
+        "nextAfterSec": 20
+      },
+      "orders": [
+        {
+          "tick": 1,
+          "customer": "hurry",
+          "dish": "crepe-full",
+          "vague": false,
+          "patienceSec": 100,
+          "who": "офис, бизнес-ланч",
+          "what": "блин с сыром и грибами",
+          "how": "с собой"
+        },
+        {
+          "tick": 2,
+          "customer": "critic",
+          "dish": "salad-cheese",
+          "vague": false,
+          "patienceSec": 100,
+          "who": "критик, из газеты",
+          "what": "салат с сыром",
+          "how": "ровно как в меню"
+        },
+        {
+          "tick": 3,
+          "customer": "artist",
+          "dish": "crepe-full",
+          "vague": false,
+          "patienceSec": 100,
+          "who": "художник, с пленэра",
+          "what": "блин с сыром и грибами",
+          "how": "без спешки"
+        },
+        {
+          "tick": 4,
+          "customer": "hurry",
+          "dish": null,
+          "vague": true,
+          "acceptAnyChance": 0.4,
+          "patienceSec": 90,
+          "what": "что-нибудь лёгкое",
+          "clarified": {
+            "dish": "salad-cheese",
+            "who": "офис, на диете",
+            "what": "салат с сыром",
+            "how": "без хлеба"
+          }
+        },
+        {
+          "tick": 5,
+          "customer": "tourist",
+          "dish": "crepe-cheese",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "туристка, с экскурсии",
+          "what": "блин с сыром",
+          "how": "с собой"
+        },
+        {
+          "tick": 6,
+          "customer": "student",
+          "dish": "salad-cheese",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "студент, между парами",
+          "what": "салат с сыром",
+          "how": "с собой"
+        }
+      ]
+    },
+    {
+      "title": "Ужин",
+      "queue": {
+        "max": 2,
+        "nextAfterSec": 16
+      },
+      "orders": [
+        {
+          "tick": 1,
+          "customer": "critic",
+          "dish": "crepe-full",
+          "vague": false,
+          "patienceSec": 100,
+          "who": "критик, вечерняя колонка",
+          "what": "блин с сыром и грибами",
+          "how": "ровно как в меню"
+        },
+        {
+          "tick": 2,
+          "customer": "artist",
+          "dish": "salad-cheese",
+          "vague": false,
+          "patienceSec": 95,
+          "who": "художник, после заката",
+          "what": "салат с сыром",
+          "how": "как вчера"
+        },
+        {
+          "tick": 3,
+          "customer": "kid",
+          "dish": "crepe-cheese",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "ребёнок, 6 лет",
+          "what": "блин с сыром",
+          "how": "без грибов"
+        },
+        {
+          "tick": 4,
+          "customer": "tourist",
+          "dish": "crepe-full",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "туристка, последний вечер",
+          "what": "блин с сыром и грибами",
+          "how": "на память"
+        },
+        {
+          "tick": 5,
+          "customer": "hurry",
+          "dish": null,
+          "vague": true,
+          "acceptAnyChance": 0.3,
+          "patienceSec": 85,
+          "what": "что-нибудь сытное",
+          "clarified": {
+            "dish": "crepe-full",
+            "who": "офис, задержался",
+            "what": "блин с сыром и грибами",
+            "how": "с собой"
+          }
+        },
+        {
+          "tick": 6,
+          "customer": "dogwalker",
+          "dish": "mushroom-soup",
+          "vague": false,
+          "patienceSec": 85,
+          "who": "девочка с собакой, с прогулки",
+          "what": "грибной суп",
+          "how": "собаке не давать"
+        },
+        {
+          "tick": 7,
+          "customer": "builder",
+          "dish": "crepe-full",
+          "vague": false,
+          "patienceSec": 80,
+          "who": "строитель, с бригадой",
+          "what": "блин с сыром и грибами",
+          "how": "с собой"
+        }
+      ]
+    }
+  ],
+  "shop": [
+    {
+      "id": "broom",
+      "card": "clear",
+      "price": 40,
+      "title": "Метла",
+      "command": "/clear",
+      "blurb": "Смахнуть со стола всё. Новый заказ на чистом столе."
+    },
+    {
+      "id": "note",
+      "card": "compact",
+      "price": 60,
+      "title": "Записка",
+      "command": "/compact",
+      "blurb": "Убрать лишнее, оставив короткую записку о главном."
+    },
+    {
+      "id": "recipes",
+      "card": "skills",
+      "price": 100,
+      "title": "Карточки рецептов",
+      "command": "Skills",
+      "blurb": "Длинное блюдо по карточке с полки: одно нажатие вместо всего пути."
+    }
+  ]
+}

@@ -1,11 +1,15 @@
-import type { Item, KitchenConfig, KitchenState, Recipe } from './kitchen';
-import { currentOrder, expectedDish, openOrders, remembers, type ShiftState } from './orders';
+import { cardOnShelf, grownDish, partsOf, type Item, type KitchenConfig, type KitchenState, type Recipe } from './kitchen';
+import { expectedDish, isBanquet, isClarified, openOrders, remainingDishes, remembers, type OrderDef, type ShiftState } from './orders';
+import { FREE, inBackRoom, type SousState } from './sous';
 
 /**
  * "What do I do now?" — the next useful press of E for the order that has waited longest.
  * The scene shows it as a marker over the station when the player has been standing still
  * or getting nowhere for a while. It explains controls and recipes; it never plays the level
  * for the player (a vague ticket is pointed back to the window, not solved).
+ *
+ * With the sous-chef hired, a banquet goes to him: the ticket is carried to the back-room door,
+ * and his tray is fetched and served when it is out. Everything else is cooked by the chef.
  */
 
 export type HintAction =
@@ -19,6 +23,9 @@ export type HintAction =
   | 'chop' // table: chop the product
   | 'take-chopped' // table: pick up the chopped product
   | 'plate' // table: put it on the plate (the chopped product, or the base under it)
+  | 'take-card' // shelf: take the recipe card
+  | 'return-card' // shelf: put the card back
+  | 'by-card' // table: make the dish by the card
   | 'pick-up' // table: pick up something needed that was left there
   | 'clear-away' // table: pick up something stale to carry to the trash
   | 'cook' // stove: into the pot
@@ -29,12 +36,15 @@ export type HintAction =
   | 'wash' // basin: wash a plate
   | 'trash' // trash: throw away what is in hand
   | 'sweep' // broom
-  | 'compact'; // note
+  | 'compact' // note
+  | 'take-ticket' // table: pick up the read ticket to hand it over
+  | 'hand-over' // back-room door: give the ticket to the sous-chef
+  | 'take-tray'; // back-room door: take what he has made
 
 export interface Hint {
-  station: 'window' | 'pantry' | 'table' | 'stove' | 'sink' | 'trash' | 'tool';
+  station: 'window' | 'pantry' | 'table' | 'stove' | 'sink' | 'trash' | 'tool' | 'shelf' | 'back-room';
   action: HintAction;
-  /** pantry: which product */
+  /** pantry: which product; shelf: which dish's card */
   item?: string;
   /** table: which cell (absent = any cell) */
   slot?: number;
@@ -48,12 +58,16 @@ export interface Hint {
 export interface HintContext {
   /** a customer is standing at the window (not walking in or out) */
   customerWaiting: boolean;
-  /** tools bought in the shop, e.g. "broom", "note" */
+  /** tools bought in the shop, e.g. "broom", "note", "recipes" (the recipe cards), "sous-chef" */
   tools: string[];
+  /** the sous-chef in the back room, once hired */
+  sous?: SousState;
 }
 
 const TRASH: Hint = { station: 'trash', action: 'trash' };
 const SERVE: Hint = { station: 'window', action: 'serve' };
+const HAND_OVER: Hint = { station: 'back-room', action: 'hand-over' };
+const TAKE_TRAY: Hint = { station: 'back-room', action: 'take-tray' };
 
 function cellOf(k: KitchenState, match: (item: Item) => boolean): number {
   return k.cells.findIndex((c) => c !== null && match(c));
@@ -99,6 +113,18 @@ function assemble(k: KitchenState, recipe: Recipe, target: string, ctx: HintCont
   const loadedPlate = cellOf(k, loaded);
   const cleanPlate = cellOf(k, (c) => isPlate(c, 'clean'));
 
+  // Put together without a plate: it only needs one now.
+  const bare = (item: Item | null): boolean => item?.kind === 'assembled' && item.ref === target;
+  const bareOnTable = cellOf(k, (c) => bare(c));
+  if (bare(hand)) {
+    if (cleanPlate !== -1) return at(cleanPlate);
+    return k.plates.clean > 0 ? { station: 'sink', action: 'plate', spot: 'rack' } : setDown();
+  }
+  if (bareOnTable !== -1) {
+    if (!hand) return fetchPlate(k);
+    return isPlate(hand, 'clean') ? at(bareOnTable) : setDown();
+  }
+
   if (hand) {
     if (loaded(hand)) return chopped !== -1 ? at(chopped) : setDown();
     if (isPlate(hand, 'clean')) return whole !== -1 && loadedPlate === -1 ? at(whole) : setDown();
@@ -127,9 +153,126 @@ function assemble(k: KitchenState, recipe: Recipe, target: string, ctx: HintCont
   return fetchPlate(k);
 }
 
+/** Is `dish` a smaller dish that `target` grows out of (same plate, fewer products)? */
+function isStage(cfg: KitchenConfig, dish: string, target: string): boolean {
+  const a = cfg.recipes[dish];
+  const b = cfg.recipes[target];
+  if (!a || !b || dish === target || a.cook || b.cook || a.base !== b.base) return false;
+  return partsOf(a).length < partsOf(b).length && partsOf(a).every((p) => partsOf(b).includes(p));
+}
+
+/**
+ * A dish of several chopped products: chop them all first, then carry the plate along them,
+ * so the dish never has to be put down half made.
+ */
+function compose(k: KitchenState, cfg: KitchenConfig, recipe: Recipe, target: string, ctx: HintContext, setDown: () => Hint): Hint | null {
+  const hand = k.hand;
+  const free = k.cells.findIndex((c) => c === null);
+  const full = free === -1;
+  const parts = partsOf(recipe);
+  const base = recipe.base;
+  const at = (slot: number): Hint => ({ station: 'table', action: 'plate', slot });
+  const choppedAt = (p: string): number => cellOf(k, (c) => c.kind === 'chopped' && c.ref === p);
+  const rawAt = (p: string): number => cellOf(k, (c) => c.kind === 'ingredient' && c.ref === p);
+  const stage = (item: Item | null): boolean => item?.kind === 'dish' && isStage(cfg, item.ref, target);
+  /** the next chopped product on the table that may go onto this dish */
+  const nextOnto = (dish: string): number =>
+    cellOf(k, (c) => {
+      if (c.kind !== 'chopped') return false;
+      const grown = grownDish(cfg, dish, c.ref);
+      return grown === target || (grown !== undefined && isStage(cfg, grown, target));
+    });
+  /** the dish one chopped product makes on a bare plate (or on the base), if the target grows out of it */
+  const seed = (p: string): string | undefined =>
+    Object.entries(cfg.recipes).find(([id, r]) => !r.cook && r.base === base && !r.extra?.length && r.chop === p && isStage(cfg, id, target))?.[0];
+
+  const dishOnTable = cellOf(k, (c) => c.kind === 'dish' && c.ref === target);
+  if (!hand && dishOnTable !== -1) return { station: 'table', action: 'pick-up', slot: dishOnTable };
+
+  if (hand && stage(hand)) {
+    const next = nextOnto(hand.ref);
+    return next !== -1 ? at(next) : setDown();
+  }
+  const stageCell = cellOf(k, stage);
+  const made = stageCell === -1 ? [] : partsOf(cfg.recipes[k.cells[stageCell]!.ref]!);
+  const missing = parts.filter((p) => !made.includes(p) && choppedAt(p) === -1);
+  const loaded = (item: Item | null): boolean => base !== undefined && item?.kind === 'plate' && item.ref === base;
+  const loadedCell = cellOf(k, loaded);
+  const wholeCell = base === undefined ? -1 : rawAt(base);
+  const baseReady = base === undefined || stageCell !== -1 || loadedCell !== -1 || wholeCell !== -1;
+
+  if (hand) {
+    if (hand.kind === 'ingredient') {
+      if (missing.includes(hand.ref) && rawAt(hand.ref) === -1 && !full) return { station: 'table', action: 'put', slot: free };
+      if (hand.ref === base && !baseReady && !full) return { station: 'table', action: 'put', slot: free };
+      return { station: 'pantry', action: 'return', item: hand.ref };
+    }
+    if (hand.kind === 'chopped') {
+      if (stageCell !== -1 && nextOntoHand(cfg, k.cells[stageCell]!.ref, hand.ref, target)) return at(stageCell);
+      return parts.includes(hand.ref) ? setDown() : TRASH;
+    }
+    if (loaded(hand)) {
+      const first = parts.find((p) => choppedAt(p) !== -1 && seed(p));
+      return first ? at(choppedAt(first)) : setDown();
+    }
+    if (isPlate(hand, 'clean') && stageCell === -1 && missing.length === 0) {
+      if (base !== undefined) return wholeCell !== -1 ? at(wholeCell) : setDown();
+      const first = parts.find((p) => choppedAt(p) !== -1 && seed(p));
+      return first ? at(choppedAt(first)) : setDown();
+    }
+    return setDown();
+  }
+
+  for (const p of missing) {
+    const raw = rawAt(p);
+    if (raw !== -1) return { station: 'table', action: 'chop', slot: raw };
+  }
+  if (missing.length) return full ? tidy(k, ctx) : { station: 'pantry', action: 'take', item: missing[0] };
+  if (stageCell !== -1) return { station: 'table', action: 'pick-up', slot: stageCell };
+  if (!baseReady) return full ? tidy(k, ctx) : { station: 'pantry', action: 'take', item: base };
+  if (loadedCell !== -1) return { station: 'table', action: 'pick-up', slot: loadedCell };
+  return fetchPlate(k);
+}
+
+function nextOntoHand(cfg: KitchenConfig, dish: string, product: string, target: string): boolean {
+  const grown = grownDish(cfg, dish, product);
+  return grown === target || (grown !== undefined && isStage(cfg, grown, target));
+}
+
+/**
+ * The dish has a recipe card and the cards are bought: card onto the table, a clean plate, one press.
+ * `undefined`: no way to use the card right now (the table is full and nothing can be cleared), cook by hand.
+ */
+function byCard(k: KitchenState, cfg: KitchenConfig, target: string, ctx: HintContext, setDown: () => Hint): Hint | null | undefined {
+  const hand = k.hand;
+  const free = k.cells.findIndex((c) => c === null);
+  const full = free === -1;
+  const cardCell = cellOf(k, (c) => c.kind === 'card' && c.ref === target);
+
+  if (hand?.kind === 'card') {
+    if (hand.ref === target && cardCell === -1 && !full) return { station: 'table', action: 'put', slot: free };
+    return { station: 'shelf', action: 'return-card', item: hand.ref };
+  }
+  if (cardCell !== -1) {
+    if (!hand) return fetchPlate(k);
+    return isPlate(hand, 'clean') ? { station: 'table', action: 'by-card', slot: cardCell } : setDown();
+  }
+  if (!cardOnShelf(k, cfg, target)) return undefined;
+  if (hand) return setDown();
+  if (full) return tidy(k, ctx) ?? undefined;
+  return { station: 'shelf', action: 'take-card', item: target };
+}
+
+/** The sous-chef is hired and free, and this is an order worth his fee: a banquet he can make out. */
+function forSous(shift: ShiftState, order: OrderDef, ctx: HintContext): boolean {
+  const sous = ctx.sous ?? FREE;
+  return ctx.tools.includes('sous-chef') && ctx.sous !== undefined && sous.status === 'free' && isBanquet(order) && (!order.vague || isClarified(shift, order));
+}
+
 export function nextStep(k: KitchenState, shift: ShiftState, cfg: KitchenConfig, ctx: HintContext): Hint | null {
-  const order = currentOrder(shift);
-  if (!order || !ctx.customerWaiting) return null;
+  const open = openOrders(shift);
+  if (open.length === 0 || !ctx.customerWaiting) return null;
+  const sous = ctx.sous ?? FREE;
 
   const hand = k.hand;
   const free = k.cells.findIndex((c) => c === null);
@@ -145,12 +288,32 @@ export function nextStep(k: KitchenState, shift: ShiftState, cfg: KitchenConfig,
   if (hand?.kind === 'leftover') return TRASH;
   if (isPlate(hand, 'dirty')) return { station: 'sink', action: 'to-sink', spot: 'basin' };
 
+  // The sous-chef's work: his tray goes out first, a banquet goes to him.
+  if (hand?.kind === 'tray') {
+    const mine = open.find((o) => o.id === hand.ref);
+    if (!mine) return TRASH;
+    return remembers(k, mine) ? SERVE : setDown();
+  }
+  if (!hand && sous.status === 'ready') return full ? tidy(k, ctx) : TAKE_TRAY;
+  const ticketOf = (o: OrderDef): number => cellOf(k, (c) => c.kind === 'ticket' && c.ref === o.id);
+  const banquet = open.find((o) => forSous(shift, o, ctx) && (hand?.kind === 'ticket' ? hand.ref === o.id : !hand && ticketOf(o) !== -1));
+  if (banquet) return hand ? HAND_OVER : { station: 'table', action: 'take-ticket', slot: ticketOf(banquet) };
+  // a ticket picked up for nothing goes back where it lay
+  if (hand?.kind === 'ticket') return setDown();
+
+  // The orders in the back room are his; the chef cooks the first of the others.
+  const order = open.find((o) => !inBackRoom(sous, shift, o));
+  if (!order) return null;
+
   // A finished dish goes to whoever is waiting for it, not only to the first in line.
   if (hand?.kind === 'dish') {
-    const known = openOrders(shift).filter((o) => remembers(k, o));
-    if (known.some((o) => expectedDish(shift, o) === hand.ref || expectedDish(shift, o) === null)) return SERVE;
-    return remembers(k, order) ? TRASH : setDown();
+    const known = open.filter((o) => remembers(k, o));
+    if (known.some((o) => remainingDishes(shift, o).includes(hand.ref) || expectedDish(shift, o) === null)) return SERVE;
+    const goal = remembers(k, order) ? (expectedDish(shift, order) ?? order.clarifiedDish ?? null) : null;
+    // a smaller dish on its way to a bigger one is not a mistake
+    if (!goal || !isStage(cfg, hand.ref, goal)) return remembers(k, order) ? TRASH : setDown();
   }
+  if (hand?.kind === 'card' && !remembers(k, order)) return { station: 'shelf', action: 'return-card', item: hand.ref };
 
   if (!remembers(k, order)) {
     if (hand) return setDown();
@@ -165,7 +328,20 @@ export function nextStep(k: KitchenState, shift: ShiftState, cfg: KitchenConfig,
   }
   const recipe = target ? cfg.recipes[target] : undefined;
   if (!target || !recipe) return null;
+  if (ctx.tools.includes('recipes') && recipe.cardSec !== undefined) {
+    const viaCard = byCard(k, cfg, target, ctx, setDown);
+    if (viaCard !== undefined) return viaCard;
+  }
+  if (recipe.extra?.length) return compose(k, cfg, recipe, target, ctx, setDown);
   if (recipe.base) return assemble(k, recipe, target, ctx, setDown);
+  return single(k, recipe, target, ctx, setDown);
+}
+
+/** One product: chopped and plated, or chopped, cooked in a pot and plated. */
+function single(k: KitchenState, recipe: Recipe, target: string, ctx: HintContext, setDown: () => Hint): Hint | null {
+  const hand = k.hand;
+  const free = k.cells.findIndex((c) => c === null);
+  const full = free === -1;
   const base = recipe.chop;
   const cooked = !!recipe.cook;
 

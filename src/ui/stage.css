@@ -375,6 +375,24 @@ body {
   image-rendering: pixelated;
 }
 
+/* a banquet: every dish on the ticket, the served ones faded */
+.hud-ticket .banquet {
+  display: flex;
+  gap: 2px;
+  padding: 0 10px 6px;
+}
+
+.hud-ticket .banquet img {
+  width: 48px;
+  height: 60px;
+  margin: -18px 0 -10px;
+  image-rendering: pixelated;
+}
+
+.hud-ticket .banquet img.done {
+  opacity: 0.3;
+}
+
 /* Recipe strip (ticket, menu of the day): products and step icons 32 px, joiners 16 px */
 .strip {
   display: inline-flex;
@@ -409,6 +427,10 @@ body {
   font-size: 15px;
   line-height: 1.2;
   color: var(--wood-dark);
+}
+
+.hud-ticket .stamp.sous {
+  background: var(--wood-dark);
 }
 
 .hud-ticket .stamp {

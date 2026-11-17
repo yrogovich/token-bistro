@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { listLevels } from '@/content/loadLevel';
 import { builtShifts, roadShifts } from '@/content/map';
 import { nextShift, parseShiftKey } from '@/rules/progress';
 import { loadSave } from '@/save/save';
@@ -9,7 +10,15 @@ export const ITEM_SPRITES = [
   'plate', 'salad', 'soup', 'pot_empty', 'pot_boil', 'pot_done',
   'tomato_cut', 'rest', 'scroll', 'bubble', 'note',
   'scraps', 'crumpled', 'bubble_flat', 'plates_1', 'plates_2', 'plates_3', 'dirty_1', 'dirty_3',
-  'cucumber_cut', 'sausage_cut', 'plate_bread', 'sandwich', 'salad_cucumber',
+  'cucumber_cut', 'sausage_cut', 'plate_bread', 'sandwich', 'salad_cucumber', 'sandwich_bare',
+  'bruschetta', 'solyanka', 'bruschetta_bare',
+  'card',
+  // the bistro's pantry and dishes (level 2)
+  'lettuce', 'mushroom', 'crepe', 'cheese',
+  'lettuce_cut', 'mushroom_cut', 'cheese_cut', 'plate_crepe', 'crepe_cheese', 'crepe_cheese_bare', 'crepe_mushroom',
+  'crepe_mushroom_bare', 'crepe_full', 'salad_green', 'cheese_plate', 'salad_cheese', 'soup_mushroom',
+  // the restaurant (level 3): its signature dish and the sous-chef's tray under a cloche
+  'caprese', 'tray',
 ] as const;
 
 /** Tools from the shop (icons of the Shop board, tools/build-icons.mjs). */
@@ -33,6 +42,18 @@ const CHEF_ANIMS: Record<string, { row: number; sec: number; loop: boolean }> = 
 };
 
 /**
+ * The sous-chef (Мастер на все руки of the SousChefs board): 40×38 art px at 3× = 120×114 per
+ * frame. Rows: idle, run, work, coming back with the plate. His body is centred on art x=13.
+ */
+export const SOUS_FRAME = { width: 120, height: 114, originX: 13 / 40 };
+const SOUS_ANIMS: Record<string, { row: number; sec: number; loop: boolean }> = {
+  idle: { row: 0, sec: 1.6, loop: true },
+  run: { row: 1, sec: 0.44, loop: true },
+  work: { row: 2, sec: 0.8, loop: true },
+  return: { row: 3, sec: 0.48, loop: false },
+};
+
+/**
  * Customer sheets: 28×36 art px at 3× = 84×108 per frame. Rows: walk, wait, happy, angry.
  * The person always stands in the first 84 px of the frame; a wider frame has company to the right.
  */
@@ -46,6 +67,12 @@ const CUSTOMERS: Record<string, { waitSec: number; width?: number }> = {
   grandma: { waitSec: 1.8 },
   kid: { waitSec: 0.8 },
   dogwalker: { waitSec: 1.4, width: 138 },
+  student: { waitSec: 1.2 },
+  builder: { waitSec: 1.6 },
+  // the bistro's own regulars (level 2)
+  tourist: { waitSec: 1.3 },
+  artist: { waitSec: 1.8 },
+  critic: { waitSec: 1.0 },
 };
 
 /**
@@ -63,10 +90,14 @@ export class BootScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.image('kitchen-bg', 'assets/kitchen-bg.png');
+    // each kitchen's background and the window frame drawn over its customers
+    for (const level of listLevels()) {
+      this.load.image(level.background, `assets/${level.background}.png`);
+      this.load.image(level.windowFront.image, `assets/${level.windowFront.image}.png`);
+    }
     this.load.spritesheet('chef', 'assets/chef.png', { frameWidth: CHEF_FRAME.width, frameHeight: CHEF_FRAME.height });
-    this.load.image('window-front', 'assets/window-front.png');
     this.load.image('slot-ghost', 'assets/slot-ghost.png');
+    this.load.spritesheet('sous-chef', 'assets/sous-chef.png', { frameWidth: SOUS_FRAME.width, frameHeight: SOUS_FRAME.height });
     for (const [name, c] of Object.entries(CUSTOMERS)) {
       this.load.spritesheet(`customer-${name}`, `assets/customers/${name}.png`, {
         frameWidth: c.width ?? CUSTOMER_FRAME.width,
@@ -76,6 +107,8 @@ export class BootScene extends Phaser.Scene {
     for (const name of ITEM_SPRITES) this.load.image(`item-${name}`, `assets/items/${name}.png`);
     // Shop tools standing in the kitchen: 16×16 art px at the scene's 3×.
     for (const name of TOOL_SPRITES) this.load.svg(`tool-${name}`, `assets/ui/${name}.svg`, { width: 48, height: 48 });
+    // "this can be chopped" mark over a product on the table: 16×16 art px at the table items' 2×
+    this.load.svg('mark-knife', 'assets/ui/knife.svg', { width: 32, height: 32 });
   }
 
   create(): void {
@@ -87,6 +120,14 @@ export class BootScene extends Phaser.Scene {
       this.anims.create({
         key,
         frames: this.anims.generateFrameNumbers('chef', { start: a.row * 4, end: a.row * 4 + 3 }),
+        duration: a.sec * 1000,
+        repeat: a.loop ? -1 : 0,
+      });
+    }
+    for (const [state, a] of Object.entries(SOUS_ANIMS)) {
+      this.anims.create({
+        key: `sous-${state}`,
+        frames: this.anims.generateFrameNumbers('sous-chef', { start: a.row * 4, end: a.row * 4 + 3 }),
         duration: a.sec * 1000,
         repeat: a.loop ? -1 : 0,
       });

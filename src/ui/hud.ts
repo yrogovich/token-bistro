@@ -30,6 +30,10 @@ export interface TicketView {
   dishIcon?: string | null;
   /** how that dish is made, as a row of icons; shown with the dish once the ticket is read */
   recipe?: StripPart[] | null;
+  /** a banquet: every dish on the ticket (sprite names), the ones already served marked done */
+  banquet?: { sprite: string; done: boolean }[];
+  /** the ticket is with the sous-chef in the back room */
+  withSous?: boolean;
 }
 
 function el(tag: string, className: string, html = ''): HTMLElement {
@@ -146,7 +150,7 @@ export class Hud {
         `<span class="k">${label}</span><span${value === null ? ' class="blank"' : ''}>${value ?? '???'}</span>`;
       this.tickets.innerHTML = views
         .map((view) => {
-          const read = !view.unread;
+          const read = !view.unread || view.withSous;
           const body = read
             ? `<div class="fields">${field('КТО', view.who)}${field('ЧТО', view.what)}${field('КАК', view.how)}</div>`
             : `<div class="unread">${view.forgotten ? 'Шеф забыл заказ. Перечитай билет у окна.' : 'Новый заказ. Прочитай билет у окна.'}</div>`;
@@ -154,10 +158,14 @@ export class Hud {
             `<div class="hud-ticket${view.vague && read ? ' vague' : ''}" data-order="${view.id}">` +
             '<div class="patience"><div class="bar"></div></div>' +
             `<div class="row"><div class="portrait"><div style="background-image: url(assets/customers/${view.customer}.png)"></div></div>${body}</div>` +
-            (view.dishIcon && read
+            (view.dishIcon && read && !view.withSous
               ? `<div class="recipe">${view.recipe ? stripHtml(view.recipe) : ''}<img class="dish" src="assets/items/${view.dishIcon}.png" alt=""></div>`
               : '') +
+            (view.banquet && read
+              ? `<div class="banquet">${view.banquet.map((d) => `<img class="${d.done ? 'done' : ''}" src="assets/items/${d.sprite}.png" alt="">`).join('')}</div>`
+              : '') +
             (view.vague && read ? '<div class="stamp">РАСПЛЫВЧАТО</div>' : '') +
+            (view.withSous ? '<div class="stamp sous">У СУ-ШЕФА</div>' : '') +
             '</div>'
           );
         })

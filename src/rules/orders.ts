@@ -9,6 +9,10 @@ import { rememberedOrders, type TableState } from './table';
  * and the chef can only serve an order he still "remembers" — a ticket or a note on the table.
  * A vague ticket can be served blind (a gamble) or clarified by asking again, which costs
  * one more cell for the customer's answer.
+ *
+ * A banquet is one ticket for several dishes. By hand they are served one at a time; the
+ * sous-chef (`sous.ts`) brings them all at once on one tray. A ticket handed to the sous-chef
+ * is not on the chef's table while he works: it is `delegated`, and nobody reads it again.
  */
 
 export interface OrderDef {
@@ -21,6 +25,8 @@ export interface OrderDef {
   acceptAnyChance?: number;
   /** vague ticket: what it turns into once the chef asks again */
   clarifiedDish?: string;
+  /** a banquet: more dishes on the same ticket, after `dish` */
+  more?: string[];
 }
 
 /** served: happy · rejected: got the wrong thing · expired: ran out of patience and left */
@@ -36,6 +42,10 @@ export interface ShiftState {
   current: number;
   /** ids of vague orders the chef has asked about */
   clarified: string[];
+  /** banquets: the dishes of each order already handed over, by order id */
+  served: Record<string, string[]>;
+  /** orders whose ticket the chef has given to the sous-chef */
+  delegated: string[];
 }
 
 export type OrderEvent =
@@ -44,8 +54,13 @@ export type OrderEvent =
   | { type: 'clarified'; order: OrderDef; slot: number }
   | { type: 'full' }
   | { type: 'forgot' }
+  /** something ready but not on a plate: nothing is handed over without one */
+  | { type: 'needs-plate' }
   | { type: 'wrong-dish'; expected: string }
-  | { type: 'served'; order: OrderDef; dish: string; gamble: boolean }
+  /** the order is closed; `dishes`: how many dishes this hand-over brought (a tray: all that were left) */
+  | { type: 'served'; order: OrderDef; dish: string; gamble: boolean; dishes: number }
+  /** one dish of a banquet; `left` more to go */
+  | { type: 'served-part'; order: OrderDef; dish: string; left: number }
   | { type: 'rejected'; order: OrderDef; dish: string }
   | { type: 'expired'; order: OrderDef };
 
@@ -56,7 +71,7 @@ export interface OrderResult {
 }
 
 export function startShift(orders: OrderDef[]): ShiftState {
-  return { orders, arrived: Math.min(1, orders.length), outcomes: orders.map(() => null), current: 0, clarified: [] };
+  return { orders, arrived: Math.min(1, orders.length), outcomes: orders.map(() => null), current: 0, clarified: [], served: {}, delegated: [] };
 }
 
 /** Customers at the window right now, in the order they came. */
@@ -86,6 +101,43 @@ export function isClarified(shift: ShiftState, order: OrderDef): boolean {
   return shift.clarified.includes(order.id);
 }
 
+export function isDelegated(shift: ShiftState, order: OrderDef): boolean {
+  return shift.delegated.includes(order.id);
+}
+
+/** Every dish on the ticket (one, or a banquet's several); empty while a vague ticket is still vague. */
+export function dishesOf(shift: ShiftState, order: OrderDef): string[] {
+  if (order.vague) return isClarified(shift, order) && order.clarifiedDish ? [order.clarifiedDish] : [];
+  return order.dish ? [order.dish, ...(order.more ?? [])] : [];
+}
+
+/** The dishes of the order still to hand over. */
+export function remainingDishes(shift: ShiftState, order: OrderDef): string[] {
+  const left = [...dishesOf(shift, order)];
+  for (const dish of shift.served[order.id] ?? []) {
+    const i = left.indexOf(dish);
+    if (i !== -1) left.splice(i, 1);
+  }
+  return left;
+}
+
+export const isBanquet = (order: OrderDef): boolean => (order.more?.length ?? 0) > 0;
+
+/**
+ * Every dish somebody at the window is still waiting for (a recipe card for any other can go
+ * back to the shelf). null while a ticket is vague: it may turn out to want anything.
+ */
+export function wantedDishes(shift: ShiftState): string[] | null {
+  const wanted: string[] = [];
+  for (const o of openOrders(shift)) {
+    if (!o.vague || isClarified(shift, o)) wanted.push(...remainingDishes(shift, o));
+    // what the vague customer will turn out to want, if anything is known about it
+    else if (o.clarifiedDish) wanted.push(o.clarifiedDish);
+    else return null;
+  }
+  return wanted;
+}
+
 function tableOfCells(cells: (Item | null)[]): TableState {
   return { slots: cells.filter((c): c is Item => c !== null) };
 }
@@ -95,11 +147,13 @@ export function remembers(kitchen: KitchenState, order: OrderDef): boolean {
   return rememberedOrders(tableOfCells(kitchen.cells)).includes(order.id);
 }
 
-/** What an order requires right now (the longest-waiting one by default); null while a vague ticket is still vague. */
+/**
+ * What an order requires right now (the longest-waiting one by default): for a banquet the next
+ * dish still to serve. null while a vague ticket is still vague.
+ */
 export function expectedDish(shift: ShiftState, order: OrderDef | undefined = currentOrder(shift)): string | null {
   if (!order) return null;
-  if (!order.vague) return order.dish;
-  return isClarified(shift, order) ? (order.clarifiedDish ?? null) : null;
+  return remainingDishes(shift, order)[0] ?? null;
 }
 
 function putOnTable(kitchen: KitchenState, item: Item): { kitchen: KitchenState; slot: number } | null {
@@ -127,6 +181,7 @@ function closeOrder(kitchen: KitchenState, shift: ShiftState, order: OrderDef, o
     ...shift,
     outcomes: shift.outcomes.map((o, i) => (i === index ? outcome : o)),
     current: shift.current + 1,
+    delegated: shift.delegated.filter((id) => id !== order.id),
   };
   return {
     kitchen: (remark ? putOnTable(stale, { kind: 'leftover', ref: 'bubble' })?.kitchen : undefined) ?? stale,
@@ -142,8 +197,10 @@ export function expireOrder(kitchen: KitchenState, shift: ShiftState, order: Ord
 
 /**
  * E at the window while customers are standing there.
- * Empty hands: read the first unread ticket, then ask about the first vague one.
- * A dish in hand goes to whoever ordered it.
+ * Empty hands: read the first unread ticket, then ask about the first vague one. A ticket that
+ * is with the sous-chef is not read again.
+ * A dish in hand goes to whoever ordered it; a banquet takes its dishes one by one. The
+ * sous-chef's tray goes to the order it was made for, all of it at once.
  * `roll` is a random number in [0, 1), passed in so the rule stays deterministic in tests.
  */
 export function useOrderWindow(kitchen: KitchenState, shift: ShiftState, roll: number): OrderResult {
@@ -154,7 +211,7 @@ export function useOrderWindow(kitchen: KitchenState, shift: ShiftState, roll: n
 
   if (!hand) {
     // Read a ticket (again, if it was swept off the table).
-    const unread = open.find((o) => !remembers(kitchen, o));
+    const unread = open.find((o) => !remembers(kitchen, o) && !isDelegated(shift, o));
     if (unread) {
       const placed = putOnTable(kitchen, { kind: 'ticket', ref: unread.id });
       if (!placed) return { kitchen, shift, event: { type: 'full' } };
@@ -174,15 +231,30 @@ export function useOrderWindow(kitchen: KitchenState, shift: ShiftState, roll: n
     return none;
   }
 
+  if (hand.kind === 'assembled') return { kitchen, shift, event: { type: 'needs-plate' } };
+  if (hand.kind === 'tray') {
+    const order = open.find((o) => o.id === hand.ref);
+    if (!order) return none;
+    if (!remembers(kitchen, order)) return { kitchen, shift, event: { type: 'forgot' } };
+    // the tray is the back room's crockery: it goes back there, no plate is left on the sill
+    const dishes = remainingDishes(shift, order).length;
+    const closed = closeOrder({ ...kitchen, hand: null }, shift, order, 'served', false);
+    return { ...closed, event: { type: 'served', order, dish: 'tray', gamble: false, dishes } };
+  }
   if (hand.kind !== 'dish') return none;
   const known = open.filter((o) => remembers(kitchen, o));
   if (known.length === 0) return { kitchen, shift, event: { type: 'forgot' } };
 
   const dish = hand.ref;
-  const wanted = known.find((o) => expectedDish(shift, o) === dish);
+  const wanted = known.find((o) => remainingDishes(shift, o).includes(dish));
   if (wanted) {
+    const left = remainingDishes(shift, wanted).length - 1;
+    if (left > 0) {
+      const served = { ...shift.served, [wanted.id]: [...(shift.served[wanted.id] ?? []), dish] };
+      return { kitchen: useWindow(kitchen).state, shift: { ...shift, served }, event: { type: 'served-part', order: wanted, dish, left } };
+    }
     const closed = closeOrder(useWindow(kitchen).state, shift, wanted, 'served', false);
-    return { ...closed, event: { type: 'served', order: wanted, dish, gamble: false } };
+    return { ...closed, event: { type: 'served', order: wanted, dish, gamble: false, dishes: 1 } };
   }
 
   // Nobody asked for exactly this. A customer with a vague ticket may take it anyway; whatever
@@ -191,7 +263,7 @@ export function useOrderWindow(kitchen: KitchenState, shift: ShiftState, roll: n
   if (blind) {
     const accepted = roll < (blind.acceptAnyChance ?? 0);
     const closed = closeOrder(useWindow(kitchen).state, shift, blind, accepted ? 'served' : 'rejected', true);
-    return { ...closed, event: accepted ? { type: 'served', order: blind, dish, gamble: true } : { type: 'rejected', order: blind, dish } };
+    return { ...closed, event: accepted ? { type: 'served', order: blind, dish, gamble: true, dishes: 1 } : { type: 'rejected', order: blind, dish } };
   }
 
   return { kitchen, shift, event: { type: 'wrong-dish', expected: expectedDish(shift, known[0])! } };

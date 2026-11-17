@@ -107,6 +107,14 @@ describe('orders at the window', () => {
     expect(currentOrder(r.s)?.id).toBe('order-2');
   });
 
+  it('a sandwich put together without a plate is not handed over', () => {
+    const g = at(start());
+    const r = at({ k: { ...g.k, hand: { kind: 'assembled', ref: 'sausage-sandwich' } }, s: g.s });
+    expect(r.event).toEqual({ type: 'needs-plate' });
+    expect(r.k.hand).toEqual({ kind: 'assembled', ref: 'sausage-sandwich' });
+    expect(r.s.current).toBe(0);
+  });
+
   it('sweeping the table makes the chef forget the order until he reads it again', () => {
     let g: Game = at(start());
     expect(clear(tableOf(g.k)).slots).toHaveLength(0);

@@ -4,7 +4,12 @@
  * Pure functions, no Phaser: these are the rules the game and the tests share.
  */
 
-export type SlotKind = 'ingredient' | 'chopped' | 'leftover' | 'ticket' | 'clarification' | 'dish' | 'plate' | 'rules' | 'note';
+/**
+ * `assembled`: a dish put together without a plate (sausage in the bread); it still has to be plated to be served
+ * `card`: a recipe card taken from the shelf (ref = the dish it is for); it lies on the table only while it is needed
+ * `tray`: what the sous-chef brings back, under a cloche (ref = the order it was made for)
+ */
+export type SlotKind = 'ingredient' | 'chopped' | 'assembled' | 'leftover' | 'ticket' | 'clarification' | 'dish' | 'plate' | 'rules' | 'note' | 'card' | 'tray';
 
 export interface Slot {
   kind: SlotKind;

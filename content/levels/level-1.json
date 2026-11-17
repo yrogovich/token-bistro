@@ -5,6 +5,7 @@
   "subtitle": "Без спешки: время щедрое",
   "stage": { "width": 1280, "height": 800 },
   "background": "kitchen-bg",
+  "windowFront": { "image": "window-front", "x": 430, "y": 160 },
   "floor": { "x": 31, "y": 310, "w": 1212, "h": 406 },
   "orderBoard": { "x": 790, "y": 187, "w": 120, "h": 63 },
   "chefStart": { "x": 661, "y": 670 },
@@ -29,7 +30,7 @@
     "nextAfterSec": 25
   },
   "hints": {
-    "idleSec": 5,
+    "idleSec": 5, "idleRadius": 110,
     "stuckSec": 20
   },
   "economy": {
@@ -98,7 +99,9 @@
     "tomato-salad": { "title": "Салат из томатов", "sprite": "salad", "chop": "tomato", "chopSec": 2 },
     "cucumber-salad": { "title": "Салат из огурца", "sprite": "salad_cucumber", "chop": "cucumber", "chopSec": 2 },
     "tomato-soup": { "title": "Томатный суп", "sprite": "soup", "chop": "tomato", "cook": true, "chopSec": 2, "cookSec": 10 },
-    "sausage-sandwich": { "title": "Бутерброд с колбасой", "sprite": "sandwich", "chop": "sausage", "base": "bread", "chopSec": 2 }
+    "sausage-sandwich": { "title": "Бутерброд с колбасой", "sprite": "sandwich", "chop": "sausage", "base": "bread", "chopSec": 2 },
+    "bruschetta": { "title": "Брускетта с томатами", "sprite": "bruschetta", "chop": "tomato", "base": "bread", "chopSec": 2 },
+    "solyanka": { "title": "Солянка", "sprite": "solyanka", "chop": "sausage", "cook": true, "chopSec": 2, "cookSec": 10 }
   },
   "shifts": [
     {
@@ -133,8 +136,8 @@
       "queue": { "max": 2, "nextAfterSec": 18 },
       "orders": [
         {
-          "tick": 1, "customer": "kid", "dish": "sausage-sandwich", "vague": false, "patienceSec": 90,
-          "who": "ребёнок, 6 лет", "what": "бутерброд с колбасой", "how": "без корочки"
+          "tick": 1, "customer": "student", "dish": "bruschetta", "vague": false, "patienceSec": 90,
+          "who": "студент, между парами", "what": "брускетта с томатами", "how": "с собой"
         },
         {
           "tick": 2, "customer": "dogwalker", "dish": "cucumber-salad", "vague": false, "patienceSec": 90,
@@ -146,16 +149,16 @@
         },
         {
           "tick": 4, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.4, "patienceSec": 80,
-          "what": "что-нибудь лёгкое",
+          "what": "что-нибудь с томатами",
           "clarified": { "dish": "tomato-salad", "who": "офис, обед на бегу", "what": "салат из томатов", "how": "с собой, без хлеба" }
         },
         {
-          "tick": 5, "customer": "kid", "dish": "tomato-soup", "vague": false, "patienceSec": 75,
-          "who": "ребёнок, 6 лет", "what": "томатный суп", "how": "тёплый, не острый"
+          "tick": 5, "customer": "kid", "dish": "sausage-sandwich", "vague": false, "patienceSec": 75,
+          "who": "ребёнок, 6 лет", "what": "бутерброд с колбасой", "how": "без корочки"
         },
         {
-          "tick": 6, "customer": "grandma", "dish": "sausage-sandwich", "vague": false, "patienceSec": 75,
-          "who": "бабушка, для внука", "what": "бутерброд с колбасой", "how": "завернуть с собой"
+          "tick": 6, "customer": "student", "dish": "bruschetta", "vague": false, "patienceSec": 75,
+          "who": "студент, для соседа", "what": "брускетта с томатами", "how": "завернуть с собой"
         }
       ]
     },
@@ -164,34 +167,34 @@
       "queue": { "max": 2, "nextAfterSec": 14 },
       "orders": [
         {
-          "tick": 1, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.3, "patienceSec": 70,
+          "tick": 1, "customer": "builder", "dish": "solyanka", "vague": false, "patienceSec": 90,
+          "who": "строитель, после смены", "what": "солянка", "how": "погуще"
+        },
+        {
+          "tick": 2, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.3, "patienceSec": 70,
           "what": "что-нибудь быстро",
           "clarified": { "dish": "sausage-sandwich", "who": "офис, опаздывает", "what": "бутерброд с колбасой", "how": "с собой" }
         },
         {
-          "tick": 2, "customer": "grandma", "dish": "cucumber-salad", "vague": false, "patienceSec": 80,
-          "who": "бабушка, на диете", "what": "салат из огурца", "how": "в миске, без лука"
+          "tick": 3, "customer": "student", "dish": "bruschetta", "vague": false, "patienceSec": 80,
+          "who": "студент, после пар", "what": "брускетта с томатами", "how": "с собой"
         },
         {
-          "tick": 3, "customer": "kid", "dish": "tomato-soup", "vague": false, "patienceSec": 80,
+          "tick": 4, "customer": "kid", "dish": "tomato-soup", "vague": false, "patienceSec": 80,
           "who": "ребёнок, 6 лет", "what": "томатный суп", "how": "тёплый, не острый"
         },
         {
-          "tick": 4, "customer": "dogwalker", "dish": "sausage-sandwich", "vague": false, "patienceSec": 75,
-          "who": "девочка с собакой, с прогулки", "what": "бутерброд с колбасой", "how": "с собой, собаке не давать"
+          "tick": 5, "customer": "dogwalker", "dish": "cucumber-salad", "vague": false, "patienceSec": 75,
+          "who": "девочка с собакой, с прогулки", "what": "салат из огурца", "how": "с собой, собаке не давать"
         },
         {
-          "tick": 5, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.3, "patienceSec": 70,
+          "tick": 6, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.3, "patienceSec": 75,
           "what": "что-нибудь горячее",
-          "clarified": { "dish": "tomato-soup", "who": "офис, замёрз", "what": "томатный суп", "how": "погорячее" }
+          "clarified": { "dish": "solyanka", "who": "офис, замёрз", "what": "солянка", "how": "погорячее" }
         },
         {
-          "tick": 6, "customer": "grandma", "dish": "tomato-salad", "vague": false, "patienceSec": 70,
+          "tick": 7, "customer": "grandma", "dish": "tomato-salad", "vague": false, "patienceSec": 65,
           "who": "бабушка, для подруги", "what": "салат из томатов", "how": "без лука"
-        },
-        {
-          "tick": 7, "customer": "kid", "dish": "sausage-sandwich", "vague": false, "patienceSec": 60,
-          "who": "ребёнок, 6 лет", "what": "бутерброд с колбасой", "how": "без корочки"
         }
       ]
     }

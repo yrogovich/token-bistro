@@ -10,7 +10,14 @@ import { clear, compact, type Slot, type TableConfig, type TableState } from './
  *
  * Products are chopped on the table and the scraps stay in the cell; dishes are served on
  * plates from the rack by the sink. A recipe with a `base` (bread for a sandwich) is put
- * together on the plate: the base first, the chopped product on top.
+ * together on the plate: the base first, the chopped product on top. Or without a plate at
+ * first: the chopped product straight into the base (`assembled`), and that onto a plate.
+ *
+ * A bigger dish (`extra`) grows out of a smaller one: one more chopped product put onto a dish
+ * that is already on its plate (tomato salad + cucumber, sandwich + tomato).
+ *
+ * A recipe card (`cardSec`) is the same route written down once: taken from the shelf and put
+ * on the table, it turns the whole route into one press with a clean plate in hand.
  */
 
 export type Item = Slot;
@@ -20,10 +27,14 @@ export interface Recipe {
   chop: string;
   /** a product that goes onto the plate whole, before the chopped one (bread) */
   base?: string;
+  /** more products, each chopped and put onto the dish made of the ones before (never with `cook`) */
+  extra?: string[];
   /** the chopped product goes through a pot on the stove */
   cook?: boolean;
   chopSec?: number;
   cookSec?: number;
+  /** there is a recipe card for this dish: seconds the chef needs to make it by the card */
+  cardSec?: number;
 }
 
 export interface KitchenConfig {
@@ -72,6 +83,8 @@ export type KitchenEvent =
   | { type: 'returned' }
   | { type: 'full' }
   | { type: 'chop-start'; slot: number; sec: number }
+  | { type: 'recipe-start'; slot: number; sec: number; dish: string }
+  | { type: 'card-returned' }
   | { type: 'plated'; dish: string }
   | { type: 'cooking'; burner: number }
   | { type: 'not-ready' }
@@ -121,17 +134,33 @@ const isLoadedPlate = (item: Item | null): item is Item => item?.kind === 'plate
 
 /** The recipe a chopped product turns into: straight onto a plate, through a pot, or on top of `base`. */
 function findRecipe(cfg: KitchenConfig, ref: string, cooked: boolean, base?: string): [string, Recipe] | undefined {
-  return Object.entries(cfg.recipes).find(([, r]) => r.chop === ref && !!r.cook === cooked && r.base === base);
+  return Object.entries(cfg.recipes).find(([, r]) => r.chop === ref && !r.extra?.length && !!r.cook === cooked && r.base === base);
+}
+
+/** Every product that goes under the knife for this dish. */
+export const partsOf = (recipe: Recipe): string[] => [recipe.chop, ...(recipe.extra ?? [])];
+
+/** The dish that `dish` becomes when one more chopped product is put onto it. */
+export function grownDish(cfg: KitchenConfig, dish: string, product: string): string | undefined {
+  const from = cfg.recipes[dish];
+  if (!from || from.cook || partsOf(from).includes(product)) return undefined;
+  const want = [...partsOf(from), product].sort().join();
+  return Object.entries(cfg.recipes).find(([, r]) => !r.cook && r.base === from.base && [...partsOf(r)].sort().join() === want)?.[0];
 }
 
 function chopSecFor(cfg: KitchenConfig, ref: string): number {
-  const recipe = Object.values(cfg.recipes).find((r) => r.chop === ref);
+  const recipe = Object.values(cfg.recipes).find((r) => partsOf(r).includes(ref));
   return recipe?.chopSec ?? cfg.defaultChopSec;
+}
+
+/** May a raw product be chopped? Not one that only ever goes in whole (bread). */
+export function isChoppable(cfg: KitchenConfig, ref: string): boolean {
+  return !staysWhole(cfg, ref);
 }
 
 const isBase = (cfg: KitchenConfig, ref: string): boolean => Object.values(cfg.recipes).some((r) => r.base === ref);
 /** A product that is only ever a base is never chopped. */
-const staysWhole = (cfg: KitchenConfig, ref: string): boolean => isBase(cfg, ref) && !Object.values(cfg.recipes).some((r) => r.chop === ref);
+const staysWhole = (cfg: KitchenConfig, ref: string): boolean => isBase(cfg, ref) && !Object.values(cfg.recipes).some((r) => partsOf(r).includes(ref));
 
 function withCell(state: KitchenState, slot: number, item: Item | null): (Item | null)[] {
   return state.cells.map((c, i) => (i === slot ? item : c));
@@ -157,6 +186,10 @@ export function usePantry(state: KitchenState, item: string): Result {
  * - chopped in hand + a clean plate lying in the cell -> the same dish, the cell is freed
  * - a base (bread) and a clean plate, one in hand and one in the cell -> the plate with the base, in hand
  * - that plate and the chopped product, one in hand and one in the cell -> the dish, in hand
+ * - the chopped product and its base with no plate, one in hand and one in the cell -> `assembled`, in hand
+ * - `assembled` and a clean plate, one in hand and one in the cell -> the dish, in hand
+ * - a dish and one more chopped product of a bigger dish, one in hand and one in the cell -> the bigger dish, in hand
+ * - clean plate in hand + a recipe card -> the dish made by the card (scene waits, then calls finishRecipe)
  * - empty hands + anything else     -> pick it up
  * - anything else in hand           -> put it down; refused when the table is full
  */
@@ -175,6 +208,47 @@ export function useTable(state: KitchenState, cfg: KitchenConfig, slot: number):
       };
     }
     return { state: { ...state, hand: cell, cells: withCell(state, slot, null) }, event: { type: 'picked', item: cell } };
+  }
+
+  // By the card: the whole route in one go.
+  if (isPlate(hand, 'clean') && cell?.kind === 'card') {
+    const sec = cfg.recipes[cell.ref]?.cardSec;
+    if (sec !== undefined) return { state, event: { type: 'recipe-start', slot, sec, dish: cell.ref } };
+  }
+
+  // One more product onto a dish that is already on its plate.
+  if (hand.kind === 'dish' && cell?.kind === 'chopped') {
+    const dish = grownDish(cfg, hand.ref, cell.ref);
+    if (dish) {
+      return {
+        state: { ...state, hand: { kind: 'dish', ref: dish }, cells: withCell(state, slot, { kind: 'leftover', ref: cell.ref }) },
+        event: { type: 'plated', dish },
+      };
+    }
+  }
+  if (hand.kind === 'chopped' && cell?.kind === 'dish') {
+    const dish = grownDish(cfg, cell.ref, hand.ref);
+    if (dish) return { state: { ...state, hand: { kind: 'dish', ref: dish }, cells: withCell(state, slot, null) }, event: { type: 'plated', dish } };
+  }
+
+  // Without a plate: the chopped product goes into its base, the plate comes after.
+  if (hand.kind === 'chopped' && cell?.kind === 'ingredient') {
+    const recipe = findRecipe(cfg, hand.ref, false, cell.ref);
+    if (recipe) {
+      const made: Item = { kind: 'assembled', ref: recipe[0] };
+      return { state: { ...state, hand: made, cells: withCell(state, slot, null) }, event: { type: 'picked', item: made } };
+    }
+  }
+  if (hand.kind === 'ingredient' && cell?.kind === 'chopped') {
+    const recipe = findRecipe(cfg, cell.ref, false, hand.ref);
+    if (recipe) {
+      const made: Item = { kind: 'assembled', ref: recipe[0] };
+      return { state: { ...state, hand: made, cells: withCell(state, slot, { kind: 'leftover', ref: cell.ref }) }, event: { type: 'picked', item: made } };
+    }
+  }
+  if ((hand.kind === 'assembled' && isPlate(cell, 'clean')) || (isPlate(hand, 'clean') && cell?.kind === 'assembled')) {
+    const dish = hand.kind === 'assembled' ? hand.ref : cell!.ref;
+    return { state: { ...state, hand: { kind: 'dish', ref: dish }, cells: withCell(state, slot, null) }, event: { type: 'plated', dish } };
   }
 
   // Putting a dish together on the plate: the base first, the chopped product on top.
@@ -230,6 +304,33 @@ export function finishChop(state: KitchenState, slot: number): KitchenState {
   const cell = state.cells[slot];
   if (!cell || cell.kind !== 'ingredient') return state;
   return { ...state, cells: withCell(state, slot, { kind: 'chopped', ref: cell.ref }) };
+}
+
+/** The dish made by the card: the clean plate in hand comes back with the dish on it. The card stays on the table. */
+export function finishRecipe(state: KitchenState, slot: number): KitchenState {
+  const cell = state.cells[slot];
+  if (!cell || cell.kind !== 'card' || !isPlate(state.hand, 'clean')) return state;
+  return { ...state, hand: { kind: 'dish', ref: cell.ref } };
+}
+
+/** Is the recipe card for this dish standing on the shelf (not carried, not on the table)? */
+export function cardOnShelf(state: KitchenState, cfg: KitchenConfig, dish: string): boolean {
+  const here = (item: Item | null): boolean => item?.kind === 'card' && item.ref === dish;
+  return cfg.recipes[dish]?.cardSec !== undefined && !here(state.hand) && !state.cells.some(here);
+}
+
+/** Shelf of recipe cards: empty hands take the card for `dish`; a card in hand goes back. */
+export function useShelf(state: KitchenState, cfg: KitchenConfig, dish: string): Result {
+  if (state.hand?.kind === 'card') return { state: { ...state, hand: null }, event: { type: 'card-returned' } };
+  if (state.hand || !cardOnShelf(state, cfg, dish)) return { state, event: NONE };
+  const card: Item = { kind: 'card', ref: dish };
+  return { state: { ...state, hand: card }, event: { type: 'picked', item: card } };
+}
+
+/** A card lies on the table only while it is needed: the ones for dishes nobody is waiting for go back to the shelf. */
+export function returnCards(state: KitchenState, needed: string[]): KitchenState {
+  if (!state.cells.some((c) => c?.kind === 'card' && !needed.includes(c.ref))) return state;
+  return { ...state, cells: state.cells.map((c) => (c?.kind === 'card' && !needed.includes(c.ref) ? null : c)) };
 }
 
 /**
@@ -293,13 +394,13 @@ export function useSink(state: KitchenState, cfg: KitchenConfig, spot: 'rack' | 
     }
     // Carried straight to the stack: the top plate is taken with it.
     const base = hand.kind === 'ingredient' && isBase(cfg, hand.ref);
-    const recipe = hand.kind === 'chopped' ? findRecipe(cfg, hand.ref, false) : undefined;
-    if (base || recipe) {
+    const dish = hand.kind === 'assembled' ? hand.ref : hand.kind === 'chopped' ? findRecipe(cfg, hand.ref, false)?.[0] : undefined;
+    if (base || dish) {
       if (plates.clean === 0) return { state, event: { type: 'no-plates' } };
-      const onPlate: Item = recipe ? { kind: 'dish', ref: recipe[0] } : plateWith(hand.ref);
+      const onPlate: Item = dish ? { kind: 'dish', ref: dish } : plateWith(hand.ref);
       return {
         state: { ...state, hand: onPlate, plates: { ...plates, clean: plates.clean - 1 } },
-        event: recipe ? { type: 'plated', dish: recipe[0] } : { type: 'picked', item: onPlate },
+        event: dish ? { type: 'plated', dish } : { type: 'picked', item: onPlate },
       };
     }
     if (hand.kind === 'chopped') {
@@ -332,6 +433,8 @@ export function takeFromSill(state: KitchenState): Result {
 /** Trash takes anything but plates: a dish (or what was already put on a plate) leaves its dirty plate in hand. */
 export function useTrash(state: KitchenState): Result {
   if (!state.hand) return { state, event: NONE };
+  // a recipe card is not thrown away: it goes back to its shelf
+  if (state.hand.kind === 'card') return { state: { ...state, hand: null }, event: { type: 'card-returned' } };
   if (state.hand.kind === 'plate' && !isLoadedPlate(state.hand)) return { state, event: { type: 'keep-plate' } };
   const hand = state.hand.kind === 'dish' || state.hand.kind === 'plate' ? DIRTY_PLATE : null;
   return { state: { ...state, hand }, event: { type: 'trashed', item: state.hand } };
@@ -342,7 +445,7 @@ function fromTable(state: KitchenState, table: TableState): (Item | null)[] {
 }
 
 /** Plates and dishes are not context: the broom and the note leave them where they stand. */
-const staysOnTable = (item: Item): boolean => item.kind === 'plate' || item.kind === 'dish';
+const staysOnTable = (item: Item): boolean => item.kind === 'plate' || item.kind === 'dish' || item.kind === 'tray';
 
 function tidy(state: KitchenState, tidyUp: (table: TableState) => TableState): { cells: (Item | null)[]; count: number } {
   const crockery = state.cells.filter((c): c is Item => c !== null && staysOnTable(c));
@@ -384,7 +487,7 @@ export function useWindow(state: KitchenState): Result {
 
 /** Every plate the kitchen owns, wherever it is: for checking that none gets lost. */
 export function plateCount(state: KitchenState): number {
-  const held = (item: Item | null): number => (item && staysOnTable(item) ? (item.count ?? 1) : 0);
+  const held = (item: Item | null): number => (item && (item.kind === 'plate' || item.kind === 'dish') ? (item.count ?? 1) : 0);
   return state.plates.clean + state.plates.dirty + state.plates.sill + held(state.hand) + state.cells.reduce((n, c) => n + held(c), 0);
 }
 

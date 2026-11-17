@@ -37,7 +37,7 @@ describe('shift ledger', () => {
     const { emptyLedger, ledgerTotal, record } = await import('@/rules/economy');
     let l = record(emptyLedger(), payoutForDelivered(startPatience(90), cfg));
     l = record(l, payoutForExpired(cfg));
-    expect(l).toEqual({ orders: 12, tips: 8, penalties: 5 });
+    expect(l).toEqual({ orders: 12, tips: 8, penalties: 5, fees: 0 });
     expect(ledgerTotal(l)).toBe(15);
     expect(ledgerTotal(record(emptyLedger(), payoutForExpired(cfg)))).toBe(0);
   });
