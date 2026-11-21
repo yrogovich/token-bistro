@@ -1,6 +1,7 @@
-import { cardOnShelf, grownDish, partsOf, type Item, type KitchenConfig, type KitchenState, type Recipe } from './kitchen';
-import { expectedDish, isBanquet, isClarified, openOrders, remainingDishes, remembers, type OrderDef, type ShiftState } from './orders';
-import { FREE, inBackRoom, type SousState } from './sous';
+import { cardOnShelf, grownDish, partsOf, withKnown, type Item, type KitchenConfig, type KitchenState, type Recipe } from './kitchen';
+import { expectedDish, isBanquet, openOrders, remainingDishes, remembers, type OrderDef, type ShiftState } from './orders';
+import { archiveCells, lookupFor } from './research';
+import { FREE, inBackRoom, refusal, resultCells, type Crew, type HelperConfig, type Role } from './sous';
 
 /**
  * "What do I do now?" — the next useful press of E for the order that has waited longest.
@@ -8,8 +9,10 @@ import { FREE, inBackRoom, type SousState } from './sous';
  * or getting nowhere for a while. It explains controls and recipes; it never plays the level
  * for the player (a vague ticket is pointed back to the window, not solved).
  *
- * With the sous-chef hired, a banquet goes to him: the ticket is carried to the back-room door,
- * and his tray is fetched and served when it is out. Everything else is cooked by the chef.
+ * With helpers hired for the back room, the ticket is carried to the one whose job it is: a banquet
+ * to the master, "the same as last time" to the scout, a dish off the menu to the planner. What they
+ * bring back is fetched as soon as it is out. Without them, what has to be looked up is read in the
+ * archive. Everything else is cooked by the chef.
  */
 
 export type HintAction =
@@ -38,11 +41,12 @@ export type HintAction =
   | 'sweep' // broom
   | 'compact' // note
   | 'take-ticket' // table: pick up the read ticket to hand it over
-  | 'hand-over' // back-room door: give the ticket to the sous-chef
-  | 'take-tray'; // back-room door: take what he has made
+  | 'hand-over' // the pass: give the ticket to a helper
+  | 'take-back' // the pass: take what a helper has brought out
+  | 'look-up'; // archive: search the order book / the cookbooks
 
 export interface Hint {
-  station: 'window' | 'pantry' | 'table' | 'stove' | 'sink' | 'trash' | 'tool' | 'shelf' | 'back-room';
+  station: 'window' | 'pantry' | 'table' | 'stove' | 'sink' | 'trash' | 'tool' | 'shelf' | 'back-room' | 'archive';
   action: HintAction;
   /** pantry: which product; shelf: which dish's card */
   item?: string;
@@ -53,6 +57,8 @@ export interface Hint {
   spot?: 'rack' | 'basin' | 'plates';
   /** tool: which one */
   tool?: string;
+  /** back room: which helper (shop id) */
+  helper?: string;
 }
 
 export interface HintContext {
@@ -60,14 +66,14 @@ export interface HintContext {
   customerWaiting: boolean;
   /** tools bought in the shop, e.g. "broom", "note", "recipes" (the recipe cards), "sous-chef" */
   tools: string[];
-  /** the sous-chef in the back room, once hired */
-  sous?: SousState;
+  /** the helpers hired for the back room (by shop id), and what each of them is doing */
+  helpers?: Record<string, HelperConfig>;
+  crew?: Crew;
 }
 
 const TRASH: Hint = { station: 'trash', action: 'trash' };
 const SERVE: Hint = { station: 'window', action: 'serve' };
-const HAND_OVER: Hint = { station: 'back-room', action: 'hand-over' };
-const TAKE_TRAY: Hint = { station: 'back-room', action: 'take-tray' };
+const ARCHIVE: Hint = { station: 'archive', action: 'look-up' };
 
 function cellOf(k: KitchenState, match: (item: Item) => boolean): number {
   return k.cells.findIndex((c) => c !== null && match(c));
@@ -263,16 +269,27 @@ function byCard(k: KitchenState, cfg: KitchenConfig, target: string, ctx: HintCo
   return { station: 'shelf', action: 'take-card', item: target };
 }
 
-/** The sous-chef is hired and free, and this is an order worth his fee: a banquet he can make out. */
-function forSous(shift: ShiftState, order: OrderDef, ctx: HintContext): boolean {
-  const sous = ctx.sous ?? FREE;
-  return ctx.tools.includes('sous-chef') && ctx.sous !== undefined && sous.status === 'free' && isBanquet(order) && (!order.vague || isClarified(shift, order));
+/**
+ * The helper whose job this order is, if he is hired and free: something to look up goes to the one
+ * who reads (the scout, the planner), a banquet to the master. A single dish is never worth his fee.
+ */
+function helperFor(k: KitchenState, shift: ShiftState, recipes: Record<string, Recipe>, order: OrderDef, ctx: HintContext): string | undefined {
+  const lookup = lookupFor(k, shift, recipes, order);
+  const want: Role | null = lookup?.kind === 'recall' ? 'find' : lookup?.kind === 'recipe' ? 'plan' : isBanquet(order) ? 'cook' : null;
+  if (!want) return undefined;
+  const crew = ctx.crew ?? {};
+  return Object.entries(ctx.helpers ?? {}).find(
+    ([id, h]) => h.role === want && (crew[id] ?? FREE).status === 'free' && !refusal(k, shift, recipes, h, order),
+  )?.[0];
 }
 
-export function nextStep(k: KitchenState, shift: ShiftState, cfg: KitchenConfig, ctx: HintContext): Hint | null {
+export function nextStep(k: KitchenState, shift: ShiftState, all: KitchenConfig, ctx: HintContext): Hint | null {
   const open = openOrders(shift);
   if (open.length === 0 || !ctx.customerWaiting) return null;
-  const sous = ctx.sous ?? FREE;
+  const crew = ctx.crew ?? {};
+  // the dishes off the menu are cooked only once their recipe is on the table
+  const cfg = withKnown(all, k);
+  const freeCells = k.cells.filter((c) => c === null).length;
 
   const hand = k.hand;
   const free = k.cells.findIndex((c) => c === null);
@@ -288,21 +305,29 @@ export function nextStep(k: KitchenState, shift: ShiftState, cfg: KitchenConfig,
   if (hand?.kind === 'leftover') return TRASH;
   if (isPlate(hand, 'dirty')) return { station: 'sink', action: 'to-sink', spot: 'basin' };
 
-  // The sous-chef's work: his tray goes out first, a banquet goes to him.
+  // The back room's work: what is out is fetched first, a job for a helper goes to him.
   if (hand?.kind === 'tray') {
     const mine = open.find((o) => o.id === hand.ref);
     if (!mine) return TRASH;
     return remembers(k, mine) ? SERVE : setDown();
   }
-  if (!hand && sous.status === 'ready') return full ? tidy(k, ctx) : TAKE_TRAY;
+  if (!hand) {
+    for (const [id, h] of Object.entries(crew)) {
+      const role = ctx.helpers?.[id]?.role;
+      if (!role || h.status !== 'ready') continue;
+      if (freeCells >= resultCells(role)) return { station: 'back-room', action: 'take-back', helper: id };
+      const room = tidy(k, ctx);
+      if (room) return room;
+    }
+  }
   const ticketOf = (o: OrderDef): number => cellOf(k, (c) => c.kind === 'ticket' && c.ref === o.id);
-  const banquet = open.find((o) => forSous(shift, o, ctx) && (hand?.kind === 'ticket' ? hand.ref === o.id : !hand && ticketOf(o) !== -1));
-  if (banquet) return hand ? HAND_OVER : { station: 'table', action: 'take-ticket', slot: ticketOf(banquet) };
+  const job = open.find((o) => helperFor(k, shift, all.recipes, o, ctx) && (hand?.kind === 'ticket' ? hand.ref === o.id : !hand && ticketOf(o) !== -1));
+  if (job) return hand ? { station: 'back-room', action: 'hand-over', helper: helperFor(k, shift, all.recipes, job, ctx) } : { station: 'table', action: 'take-ticket', slot: ticketOf(job) };
   // a ticket picked up for nothing goes back where it lay
   if (hand?.kind === 'ticket') return setDown();
 
-  // The orders in the back room are his; the chef cooks the first of the others.
-  const order = open.find((o) => !inBackRoom(sous, shift, o));
+  // The orders in the back room are the helpers'; the chef cooks the first of the others.
+  const order = open.find((o) => !inBackRoom(crew, shift, o));
   if (!order) return null;
 
   // A finished dish goes to whoever is waiting for it, not only to the first in line.
@@ -318,6 +343,12 @@ export function nextStep(k: KitchenState, shift: ShiftState, cfg: KitchenConfig,
   if (!remembers(k, order)) {
     if (hand) return setDown();
     return full ? tidy(k, ctx) : { station: 'window', action: 'read' };
+  }
+
+  // Something to find out first, and nobody to send: the chef reads the archive himself.
+  if (lookupFor(k, shift, all.recipes, order)) {
+    if (hand) return setDown();
+    return freeCells >= archiveCells() ? ARCHIVE : tidy(k, ctx);
   }
 
   let target = expectedDish(shift, order);

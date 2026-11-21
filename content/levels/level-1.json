@@ -3,13 +3,36 @@
   "title": "Заказ и стол",
   "number": 1,
   "subtitle": "Без спешки: время щедрое",
-  "stage": { "width": 1280, "height": 800 },
+  "stage": {
+    "width": 1280,
+    "height": 800
+  },
   "background": "kitchen-bg",
-  "windowFront": { "image": "window-front", "x": 430, "y": 160 },
-  "floor": { "x": 31, "y": 310, "w": 1212, "h": 406 },
-  "orderBoard": { "x": 790, "y": 187, "w": 120, "h": 63 },
-  "chefStart": { "x": 661, "y": 670 },
-  "chef": { "speed": 340 },
+  "music": "stall",
+  "windowFront": {
+    "image": "window-front",
+    "x": 430,
+    "y": 160
+  },
+  "floor": {
+    "x": 31,
+    "y": 310,
+    "w": 1212,
+    "h": 406
+  },
+  "orderBoard": {
+    "x": 790,
+    "y": 187,
+    "w": 120,
+    "h": 63
+  },
+  "chefStart": {
+    "x": 661,
+    "y": 670
+  },
+  "chef": {
+    "speed": 340
+  },
   "table": {
     "capacity": 8,
     "warnAt": 6,
@@ -30,7 +53,8 @@
     "nextAfterSec": 25
   },
   "hints": {
-    "idleSec": 5, "idleRadius": 110,
+    "idleSec": 5,
+    "idleRadius": 110,
     "stuckSec": 20
   },
   "economy": {
@@ -41,172 +65,579 @@
   },
   "stations": [
     {
-      "id": "window", "kind": "window",
-      "rect": { "x": 500, "y": 250, "w": 280, "h": 50 },
-      "customer": { "x": 596, "y": 271, "second": 684, "enterFrom": 470, "exitTo": 810 },
-      "slots": [ { "x": 600, "y": 262 }, { "x": 752, "y": 250 } ],
-      "label": { "text": "Окно: заказ и выдача", "x": 560, "y": 300 }
-    },
-    {
-      "id": "crate-tomato", "kind": "pantry", "item": "tomato", "name": "Помидоры",
-      "rect": { "x": 43, "y": 400, "w": 90, "h": 45 },
-      "label": { "text": "Кладовая", "x": 42, "y": 340 }
-    },
-    { "id": "crate-cucumber", "kind": "pantry", "item": "cucumber", "name": "Огурцы", "rect": { "x": 139, "y": 400, "w": 90, "h": 45 } },
-    { "id": "crate-bread", "kind": "pantry", "item": "bread", "name": "Хлеб", "rect": { "x": 43, "y": 502, "w": 90, "h": 45 } },
-    { "id": "crate-sausage", "kind": "pantry", "item": "sausage", "name": "Колбаса", "rect": { "x": 139, "y": 502, "w": 90, "h": 45 } },
-    {
-      "id": "table", "kind": "table",
-      "rect": { "x": 452, "y": 398, "w": 418, "h": 177 },
+      "id": "window",
+      "kind": "window",
+      "rect": {
+        "x": 500,
+        "y": 250,
+        "w": 280,
+        "h": 50
+      },
+      "customer": {
+        "x": 596,
+        "y": 271,
+        "second": 684,
+        "enterFrom": 470,
+        "exitTo": 810
+      },
       "slots": [
-        { "x": 508, "y": 436 }, { "x": 610, "y": 436 }, { "x": 712, "y": 436 }, { "x": 814, "y": 436 },
-        { "x": 508, "y": 496 }, { "x": 610, "y": 496 }, { "x": 712, "y": 496 }, { "x": 814, "y": 496 }
+        {
+          "x": 600,
+          "y": 262
+        },
+        {
+          "x": 752,
+          "y": 250
+        }
       ],
-      "label": { "text": "Рабочий стол = контекст", "x": 466, "y": 550 },
-      "meter": { "x": 450, "y": 360 }
+      "label": {
+        "text": "Окно: заказ и выдача",
+        "x": 560,
+        "y": 300
+      }
     },
     {
-      "id": "stove", "kind": "stove",
-      "rect": { "x": 925, "y": 250, "w": 168, "h": 158 },
-      "burners": [ { "x": 973, "y": 271 }, { "x": 1045, "y": 271 } ],
+      "id": "crate-tomato",
+      "kind": "pantry",
+      "item": "tomato",
+      "name": "Помидоры",
+      "rect": {
+        "x": 43,
+        "y": 400,
+        "w": 90,
+        "h": 45
+      },
+      "label": {
+        "text": "Кладовая",
+        "x": 42,
+        "y": 340
+      }
+    },
+    {
+      "id": "crate-cucumber",
+      "kind": "pantry",
+      "item": "cucumber",
+      "name": "Огурцы",
+      "rect": {
+        "x": 139,
+        "y": 400,
+        "w": 90,
+        "h": 45
+      }
+    },
+    {
+      "id": "crate-bread",
+      "kind": "pantry",
+      "item": "bread",
+      "name": "Хлеб",
+      "rect": {
+        "x": 43,
+        "y": 502,
+        "w": 90,
+        "h": 45
+      }
+    },
+    {
+      "id": "crate-sausage",
+      "kind": "pantry",
+      "item": "sausage",
+      "name": "Колбаса",
+      "rect": {
+        "x": 139,
+        "y": 502,
+        "w": 90,
+        "h": 45
+      }
+    },
+    {
+      "id": "table",
+      "kind": "table",
+      "rect": {
+        "x": 452,
+        "y": 398,
+        "w": 418,
+        "h": 177
+      },
+      "slots": [
+        {
+          "x": 508,
+          "y": 436
+        },
+        {
+          "x": 610,
+          "y": 436
+        },
+        {
+          "x": 712,
+          "y": 436
+        },
+        {
+          "x": 814,
+          "y": 436
+        },
+        {
+          "x": 508,
+          "y": 496
+        },
+        {
+          "x": 610,
+          "y": 496
+        },
+        {
+          "x": 712,
+          "y": 496
+        },
+        {
+          "x": 814,
+          "y": 496
+        }
+      ],
+      "label": {
+        "text": "Рабочий стол = контекст",
+        "x": 466,
+        "y": 550
+      },
+      "meter": {
+        "x": 450,
+        "y": 360
+      }
+    },
+    {
+      "id": "stove",
+      "kind": "stove",
+      "rect": {
+        "x": 925,
+        "y": 250,
+        "w": 168,
+        "h": 158
+      },
+      "burners": [
+        {
+          "x": 973,
+          "y": 271
+        },
+        {
+          "x": 1045,
+          "y": 271
+        }
+      ],
       "cookSec": 10,
-      "label": { "text": "Плита", "x": 996, "y": 420 }
+      "label": {
+        "text": "Плита",
+        "x": 996,
+        "y": 420
+      }
     },
     {
-      "id": "trash", "kind": "trash",
-      "rect": { "x": 1052, "y": 548, "w": 63, "h": 64 },
-      "label": { "text": "Мусор", "x": 1050, "y": 620, "small": true }
+      "id": "trash",
+      "kind": "trash",
+      "rect": {
+        "x": 1052,
+        "y": 548,
+        "w": 63,
+        "h": 64
+      },
+      "label": {
+        "text": "Мусор",
+        "x": 1050,
+        "y": 620,
+        "small": true
+      }
     },
     {
-      "id": "sink", "kind": "sink",
-      "rect": { "x": 1165, "y": 452, "w": 78, "h": 185 },
-      "slots": [ { "x": 1201, "y": 418 }, { "x": 1204, "y": 470 } ],
-      "label": { "text": "Тарелки и мойка", "x": 1140, "y": 648, "small": true }
+      "id": "sink",
+      "kind": "sink",
+      "rect": {
+        "x": 1165,
+        "y": 452,
+        "w": 78,
+        "h": 185
+      },
+      "slots": [
+        {
+          "x": 1201,
+          "y": 418
+        },
+        {
+          "x": 1204,
+          "y": 470
+        }
+      ],
+      "label": {
+        "text": "Тарелки и мойка",
+        "x": 1140,
+        "y": 648,
+        "small": true
+      }
     },
     {
-      "id": "upgrade-slot", "kind": "upgrade-slot",
-      "rect": { "x": 290, "y": 602, "w": 125, "h": 86 },
-      "tools": [ { "id": "broom", "x": 314, "y": 645 }, { "id": "note", "x": 391, "y": 645 } ],
-      "label": { "text": "Место для покупки", "x": 288, "y": 690, "small": true }
+      "id": "upgrade-slot",
+      "kind": "upgrade-slot",
+      "rect": {
+        "x": 290,
+        "y": 602,
+        "w": 125,
+        "h": 86
+      },
+      "tools": [
+        {
+          "id": "broom",
+          "x": 314,
+          "y": 645
+        },
+        {
+          "id": "note",
+          "x": 391,
+          "y": 645
+        }
+      ],
+      "label": {
+        "text": "Место для покупки",
+        "x": 288,
+        "y": 690,
+        "small": true
+      }
     },
     {
-      "id": "back-room", "kind": "back-room", "locked": true,
-      "rect": { "x": 1112, "y": 170, "w": 100, "h": 130 },
-      "label": { "text": "Задняя комната · ур. 3", "x": 1104, "y": 270, "small": true }
+      "id": "back-room",
+      "kind": "back-room",
+      "locked": true,
+      "rect": {
+        "x": 1112,
+        "y": 170,
+        "w": 100,
+        "h": 130
+      },
+      "label": {
+        "text": "Задняя комната · ур. 3",
+        "x": 1104,
+        "y": 270,
+        "small": true
+      }
     }
   ],
   "recipes": {
-    "tomato-salad": { "title": "Салат из томатов", "sprite": "salad", "chop": "tomato", "chopSec": 2 },
-    "cucumber-salad": { "title": "Салат из огурца", "sprite": "salad_cucumber", "chop": "cucumber", "chopSec": 2 },
-    "tomato-soup": { "title": "Томатный суп", "sprite": "soup", "chop": "tomato", "cook": true, "chopSec": 2, "cookSec": 10 },
-    "sausage-sandwich": { "title": "Бутерброд с колбасой", "sprite": "sandwich", "chop": "sausage", "base": "bread", "chopSec": 2 },
-    "bruschetta": { "title": "Брускетта с томатами", "sprite": "bruschetta", "chop": "tomato", "base": "bread", "chopSec": 2 },
-    "solyanka": { "title": "Солянка", "sprite": "solyanka", "chop": "sausage", "cook": true, "chopSec": 2, "cookSec": 10 }
+    "tomato-salad": {
+      "title": "Салат из томатов",
+      "sprite": "salad",
+      "chop": "tomato",
+      "chopSec": 2
+    },
+    "cucumber-salad": {
+      "title": "Салат из огурца",
+      "sprite": "salad_cucumber",
+      "chop": "cucumber",
+      "chopSec": 2
+    },
+    "tomato-soup": {
+      "title": "Томатный суп",
+      "sprite": "soup",
+      "chop": "tomato",
+      "cook": true,
+      "chopSec": 2,
+      "cookSec": 10
+    },
+    "sausage-sandwich": {
+      "title": "Бутерброд с колбасой",
+      "sprite": "sandwich",
+      "chop": "sausage",
+      "base": "bread",
+      "chopSec": 2
+    },
+    "bruschetta": {
+      "title": "Брускетта с томатами",
+      "sprite": "bruschetta",
+      "chop": "tomato",
+      "base": "bread",
+      "chopSec": 2
+    },
+    "solyanka": {
+      "title": "Солянка",
+      "sprite": "solyanka",
+      "chop": "sausage",
+      "cook": true,
+      "chopSec": 2,
+      "cookSec": 10
+    }
   },
   "shifts": [
     {
       "title": "Первый день",
       "orders": [
         {
-          "tick": 1, "customer": "grandma", "dish": "cucumber-salad", "vague": false, "patienceSec": 90,
-          "who": "бабушка, на диете", "what": "салат из огурца", "how": "в миске, без лука"
+          "tick": 1,
+          "customer": "grandma",
+          "dish": "cucumber-salad",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "бабушка, на диете",
+          "what": "салат из огурца",
+          "how": "в миске, без лука"
         },
         {
-          "tick": 2, "customer": "kid", "dish": "tomato-soup", "vague": false, "patienceSec": 90,
-          "who": "ребёнок, 6 лет", "what": "томатный суп", "how": "тёплый, не острый"
+          "tick": 2,
+          "customer": "kid",
+          "dish": "tomato-soup",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "ребёнок, 6 лет",
+          "what": "томатный суп",
+          "how": "тёплый, не острый"
         },
         {
-          "tick": 3, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.5, "patienceSec": 90,
+          "tick": 3,
+          "customer": "hurry",
+          "dish": null,
+          "vague": true,
+          "acceptAnyChance": 0.5,
+          "patienceSec": 90,
           "what": "что-нибудь быстро",
-          "clarified": { "dish": "sausage-sandwich", "who": "офис, обед на бегу", "what": "бутерброд с колбасой", "how": "с собой, без супа" }
+          "clarified": {
+            "dish": "sausage-sandwich",
+            "who": "офис, обед на бегу",
+            "what": "бутерброд с колбасой",
+            "how": "с собой, без супа"
+          }
         },
         {
-          "tick": 4, "customer": "dogwalker", "dish": "tomato-salad", "vague": false, "patienceSec": 90,
-          "who": "девочка с собакой, с прогулки", "what": "салат из томатов", "how": "с собой, собаке не давать"
+          "tick": 4,
+          "customer": "dogwalker",
+          "dish": "tomato-salad",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "девочка с собакой, с прогулки",
+          "what": "салат из томатов",
+          "how": "с собой, собаке не давать"
         },
         {
-          "tick": 5, "customer": "kid", "dish": "tomato-soup", "vague": false, "patienceSec": 60,
-          "who": "ребёнок, 6 лет", "what": "томатный суп", "how": "тёплый, не острый"
+          "tick": 5,
+          "customer": "kid",
+          "dish": "tomato-soup",
+          "vague": false,
+          "patienceSec": 60,
+          "who": "ребёнок, 6 лет",
+          "what": "томатный суп",
+          "how": "тёплый, не острый"
         }
-  
       ]
     },
     {
       "title": "Обеденный час",
-      "queue": { "max": 2, "nextAfterSec": 18 },
+      "queue": {
+        "max": 2,
+        "nextAfterSec": 18
+      },
       "orders": [
         {
-          "tick": 1, "customer": "student", "dish": "bruschetta", "vague": false, "patienceSec": 90,
-          "who": "студент, между парами", "what": "брускетта с томатами", "how": "с собой"
+          "tick": 1,
+          "customer": "student",
+          "dish": "bruschetta",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "студент, между парами",
+          "what": "брускетта с томатами",
+          "how": "с собой"
         },
         {
-          "tick": 2, "customer": "dogwalker", "dish": "cucumber-salad", "vague": false, "patienceSec": 90,
-          "who": "девочка с собакой, с прогулки", "what": "салат из огурца", "how": "с собой"
+          "tick": 2,
+          "customer": "dogwalker",
+          "dish": "cucumber-salad",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "девочка с собакой, с прогулки",
+          "what": "салат из огурца",
+          "how": "с собой"
         },
         {
-          "tick": 3, "customer": "grandma", "dish": "tomato-soup", "vague": false, "patienceSec": 90,
-          "who": "бабушка, на диете", "what": "томатный суп", "how": "не солить"
+          "tick": 3,
+          "customer": "grandma",
+          "dish": "tomato-soup",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "бабушка, на диете",
+          "what": "томатный суп",
+          "how": "не солить"
         },
         {
-          "tick": 4, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.4, "patienceSec": 80,
+          "tick": 4,
+          "customer": "hurry",
+          "dish": null,
+          "vague": true,
+          "acceptAnyChance": 0.4,
+          "patienceSec": 80,
           "what": "что-нибудь с томатами",
-          "clarified": { "dish": "tomato-salad", "who": "офис, обед на бегу", "what": "салат из томатов", "how": "с собой, без хлеба" }
+          "clarified": {
+            "dish": "tomato-salad",
+            "who": "офис, обед на бегу",
+            "what": "салат из томатов",
+            "how": "с собой, без хлеба"
+          }
         },
         {
-          "tick": 5, "customer": "kid", "dish": "sausage-sandwich", "vague": false, "patienceSec": 75,
-          "who": "ребёнок, 6 лет", "what": "бутерброд с колбасой", "how": "без корочки"
+          "tick": 5,
+          "customer": "kid",
+          "dish": "sausage-sandwich",
+          "vague": false,
+          "patienceSec": 75,
+          "who": "ребёнок, 6 лет",
+          "what": "бутерброд с колбасой",
+          "how": "без корочки"
         },
         {
-          "tick": 6, "customer": "student", "dish": "bruschetta", "vague": false, "patienceSec": 75,
-          "who": "студент, для соседа", "what": "брускетта с томатами", "how": "завернуть с собой"
+          "tick": 6,
+          "customer": "student",
+          "dish": "bruschetta",
+          "vague": false,
+          "patienceSec": 75,
+          "who": "студент, для соседа",
+          "what": "брускетта с томатами",
+          "how": "завернуть с собой"
         }
       ]
     },
     {
       "title": "Вечерний наплыв",
-      "queue": { "max": 2, "nextAfterSec": 14 },
+      "queue": {
+        "max": 2,
+        "nextAfterSec": 14
+      },
       "orders": [
         {
-          "tick": 1, "customer": "builder", "dish": "solyanka", "vague": false, "patienceSec": 90,
-          "who": "строитель, после смены", "what": "солянка", "how": "погуще"
+          "tick": 1,
+          "customer": "builder",
+          "dish": "solyanka",
+          "vague": false,
+          "patienceSec": 90,
+          "who": "строитель, после смены",
+          "what": "солянка",
+          "how": "погуще"
         },
         {
-          "tick": 2, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.3, "patienceSec": 70,
+          "tick": 2,
+          "customer": "hurry",
+          "dish": null,
+          "vague": true,
+          "acceptAnyChance": 0.3,
+          "patienceSec": 70,
           "what": "что-нибудь быстро",
-          "clarified": { "dish": "sausage-sandwich", "who": "офис, опаздывает", "what": "бутерброд с колбасой", "how": "с собой" }
+          "clarified": {
+            "dish": "sausage-sandwich",
+            "who": "офис, опаздывает",
+            "what": "бутерброд с колбасой",
+            "how": "с собой"
+          }
         },
         {
-          "tick": 3, "customer": "student", "dish": "bruschetta", "vague": false, "patienceSec": 80,
-          "who": "студент, после пар", "what": "брускетта с томатами", "how": "с собой"
+          "tick": 3,
+          "customer": "student",
+          "dish": "bruschetta",
+          "vague": false,
+          "patienceSec": 80,
+          "who": "студент, после пар",
+          "what": "брускетта с томатами",
+          "how": "с собой"
         },
         {
-          "tick": 4, "customer": "kid", "dish": "tomato-soup", "vague": false, "patienceSec": 80,
-          "who": "ребёнок, 6 лет", "what": "томатный суп", "how": "тёплый, не острый"
+          "tick": 4,
+          "customer": "kid",
+          "dish": "tomato-soup",
+          "vague": false,
+          "patienceSec": 80,
+          "who": "ребёнок, 6 лет",
+          "what": "томатный суп",
+          "how": "тёплый, не острый"
         },
         {
-          "tick": 5, "customer": "dogwalker", "dish": "cucumber-salad", "vague": false, "patienceSec": 75,
-          "who": "девочка с собакой, с прогулки", "what": "салат из огурца", "how": "с собой, собаке не давать"
+          "tick": 5,
+          "customer": "dogwalker",
+          "dish": "cucumber-salad",
+          "vague": false,
+          "patienceSec": 75,
+          "who": "девочка с собакой, с прогулки",
+          "what": "салат из огурца",
+          "how": "с собой, собаке не давать"
         },
         {
-          "tick": 6, "customer": "hurry", "dish": null, "vague": true, "acceptAnyChance": 0.3, "patienceSec": 75,
+          "tick": 6,
+          "customer": "hurry",
+          "dish": null,
+          "vague": true,
+          "acceptAnyChance": 0.3,
+          "patienceSec": 75,
           "what": "что-нибудь горячее",
-          "clarified": { "dish": "solyanka", "who": "офис, замёрз", "what": "солянка", "how": "погорячее" }
+          "clarified": {
+            "dish": "solyanka",
+            "who": "офис, замёрз",
+            "what": "солянка",
+            "how": "погорячее"
+          }
         },
         {
-          "tick": 7, "customer": "grandma", "dish": "tomato-salad", "vague": false, "patienceSec": 65,
-          "who": "бабушка, для подруги", "what": "салат из томатов", "how": "без лука"
+          "tick": 7,
+          "customer": "grandma",
+          "dish": "tomato-salad",
+          "vague": false,
+          "patienceSec": 65,
+          "who": "бабушка, для подруги",
+          "what": "салат из томатов",
+          "how": "без лука"
         }
       ]
     }
   ],
   "shop": [
     {
-      "id": "broom", "card": "clear", "price": 40,
-      "title": "Метла", "command": "/clear", "blurb": "Смахнуть со стола всё. Новый заказ на чистом столе."
+      "id": "broom",
+      "card": "clear",
+      "price": 40,
+      "title": "Метла",
+      "command": "/clear",
+      "blurb": "Смахнуть со стола всё. Новый заказ на чистом столе.",
+      "kind": "tool"
     },
     {
-      "id": "note", "card": "compact", "price": 60,
-      "title": "Записка", "command": "/compact", "blurb": "Убрать лишнее, оставив короткую записку о главном."
+      "id": "note",
+      "card": "compact",
+      "price": 60,
+      "title": "Записка",
+      "command": "/compact",
+      "blurb": "Убрать лишнее, оставив короткую записку о главном.",
+      "kind": "tool"
+    },
+    {
+      "id": "knife",
+      "kind": "kitchen",
+      "price": 30,
+      "title": "Острый нож",
+      "blurb": "Режет вдвое быстрее."
+    },
+    {
+      "id": "plate",
+      "kind": "kitchen",
+      "price": 30,
+      "title": "Ещё две тарелки",
+      "blurb": "Реже бегать мыть посуду."
+    },
+    {
+      "id": "shoes",
+      "kind": "kitchen",
+      "price": 50,
+      "title": "Удобные башмаки",
+      "blurb": "Шеф бегает быстрее."
+    },
+    {
+      "id": "look-pink",
+      "kind": "look",
+      "price": 25,
+      "title": "Розовый повар",
+      "blurb": "Новый цвет. Надеть — в гардеробе на карте."
+    },
+    {
+      "id": "look-cap",
+      "kind": "look",
+      "price": 30,
+      "title": "Кепка",
+      "blurb": "Новый головной убор. Надеть — в гардеробе на карте."
     }
   ]
 }

@@ -3,6 +3,8 @@
  * Versioned so the shape can change during testing without wiping testers' progress.
  */
 
+import { DEFAULT_LOOK, type Look } from '@/rules/looks';
+
 export const SAVE_KEY = 'token-bistro.save';
 export const SAVE_VERSION = 2;
 
@@ -16,8 +18,15 @@ export interface SaveData {
   completedShifts: string[];
   /** best result per shift key, 0..3 */
   stars: Record<string, number>;
-  settings: { timerEnabled: boolean; sound: boolean };
+  /** sound: the effects · music: the tunes */
+  settings: { timerEnabled: boolean; sound: boolean; music: boolean; lang: Lang };
+  /** how the chef looks: colour, hat, name */
+  look: Look;
+  /** the start screens (language, chef, intro) have been gone through once */
+  started: boolean;
 }
+
+export type Lang = 'ru' | 'pl' | 'en';
 
 export function defaultSave(): SaveData {
   return {
@@ -27,7 +36,9 @@ export function defaultSave(): SaveData {
     completedLevels: [],
     completedShifts: [],
     stars: {},
-    settings: { timerEnabled: true, sound: true },
+    settings: { timerEnabled: true, sound: true, music: true, lang: 'ru' },
+    look: { ...DEFAULT_LOOK },
+    started: false,
   };
 }
 
@@ -68,5 +79,6 @@ export function migrate(partial: Partial<SaveData>): SaveData {
     ...data,
     version: SAVE_VERSION,
     settings: { ...base.settings, ...(partial.settings ?? {}) },
+    look: { ...base.look, ...(partial.look ?? {}) },
   };
 }

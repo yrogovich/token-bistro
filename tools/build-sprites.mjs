@@ -8,10 +8,12 @@
 //   bistro-bg.png       the same for level 2, from the Bistro board; bistro-window.png its window layer
 //   resto-bg.png        level 3, from the Restaurant board; resto-window.png cuts two openings: the window
 //                       and the pass to the back room, where the sous-chef stands behind his shelf
-//   sous-chef.png       the sous-chef (Мастер на все руки of the SousChefs board), 4 states × 4 frames,
-//                       120×114 each (40×38 art px at 3×)
+//   sous-chef.png       the helpers of the SousChefs board: the master (Мастер на все руки), and
+//   scout.png           the scout (Разведчик), planner.png the planner (Планировщик); 4 states × 4
+//   planner.png         frames, 120×114 each (40×38 art px at 3×)
 //   slot-ghost.png      the faint broom and the lock on the empty purchase spot (shown until a tool is bought)
-//   chef.png            10 states × 4 frames, 144×126 each (48×42 art px at 3×)
+//   chef.png            10 states × 4 frames, 144×126 each (48×42 art px at 3×), in the toque;
+//   chef-<hat>.png      the same in every other hat of content/looks.json (the board's ch-hat-<hat>)
 //   items/<name>.png    products (8×8 art px at 6×) and table/stove items (24×30 at 2×)
 //   window-front.png    the window frame and what stands on the sill; drawn over the customers
 //   customers/<id>.png  4 states × 4 frames, 84×108 each (28×36 art px at 3×);
@@ -38,6 +40,7 @@ const SRC = 'assets-src/design';
 const OUT = 'public/assets';
 mkdirSync(`${OUT}/items`, { recursive: true });
 mkdirSync(`${OUT}/customers`, { recursive: true });
+mkdirSync(`${OUT}/ui`, { recursive: true });
 
 // The window in stage px: the opening customers are seen through (art clip 176,58 74×32 at 3×, +1)
 // and the area of the front layer around it. Keep in sync with "window" in the level JSON.
@@ -214,10 +217,10 @@ await page.close();
 // frame, lamps and shelf (data-part="pass-front"). Keep in sync with resto_art.py's PASS and the
 // back-room station in content/levels/level-3.json.
 const RESTO = {
-  layer: { x: 30, y: 160, width: 580, height: 140 },
+  layer: { x: 30, y: 160, width: 740, height: 140 },
   openings: [
-    { x: 106 * 3 + 1, y: 58 * 3 + 1, width: 74 * 3, height: 32 * 3 },
-    { x: 14 * 3 + 1, y: 56 * 3 + 1, width: 76 * 3, height: 33 * 3 },
+    { x: 164 * 3 + 1, y: 58 * 3 + 1, width: 74 * 3, height: 32 * 3 },
+    { x: 14 * 3 + 1, y: 56 * 3 + 1, width: 132 * 3, height: 33 * 3 },
   ],
 };
 page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -293,7 +296,7 @@ const ITEM_NAMES = [
   'card', 'lettuce_cut', 'mushroom_cut', 'cheese_cut', 'plate_crepe', 'crepe_cheese', 'crepe_cheese_bare', 'crepe_mushroom',
   'crepe_mushroom_bare', 'crepe_full', 'salad_green', 'cheese_plate', 'salad_cheese', 'soup_mushroom',
   // "Уровень 3: ресторан"
-  'caprese', 'tray',
+  'caprese', 'tray', 'salad_chef', 'recipe_page',
 ];
 page = await browser.newPage({ viewport: { width: 48, height: 60 } });
 await page.setContent(board('Items'));
@@ -307,31 +310,81 @@ for (let i = 0; i < items.length; i++) {
 }
 await page.close();
 
-// ---------- 4. chef sheet ----------
+// ---------- 4. chef sheets: one per hat (content/looks.json), the hat swapped into every frame ----------
 // rows: idle, run_down, run_right, run_left, run_up, carry, tips, overloaded, chop, wash
+// chef.png wears the toque as drawn; chef-<hat>.png the board's ch-hat-<hat> instead
+const HATS = JSON.parse(readFileSync('content/looks.json', 'utf8')).hats.map((h) => h.id);
+let frames = 0;
 page = await browser.newPage({ viewport: { width: 576, height: 1260 } });
-await page.setContent(board('Chef'));
-const frames = await page.evaluate(() => {
-  const defs = document.querySelector('svg[width="0"]');
-  const carried = defs.querySelector('#ch-item');
-  if (carried) carried.innerHTML = ''; // the game draws whatever is actually carried
-  const frames = [...document.querySelectorAll('svg[width="96"]')].map((s) => s.innerHTML);
-  document.documentElement.style.background = 'transparent';
-  document.body.style.cssText = 'margin:0;background:transparent';
-  document.body.innerHTML = '';
-  document.body.appendChild(defs);
-  const sheet = document.createElement('div');
-  sheet.style.cssText = 'display:grid;grid-template-columns:repeat(4,144px);width:576px';
-  sheet.innerHTML = frames
-    .map((f) => `<svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" style="display:block">${f}</svg>`)
-    .join('');
-  document.body.appendChild(sheet);
-  return frames.length;
-});
-if (frames !== 40) throw new Error(`Chef board: expected 40 frames, found ${frames}`);
-await page.screenshot({ path: `${OUT}/chef.png`, omitBackground: true });
-
+for (const hat of HATS) {
+  await page.setContent(board('Chef'));
+  frames = await page.evaluate((hat) => {
+    const defs = document.querySelector('svg[width="0"]');
+    const carried = defs.querySelector('#ch-item');
+    if (carried) carried.innerHTML = ''; // the game draws whatever is actually carried
+    if (hat !== 'toque') defs.querySelector('#ch-hat').innerHTML = defs.querySelector(`#ch-hat-${hat}`).innerHTML;
+    const frames = [...document.querySelectorAll('svg[width="96"]')].map((s) => s.innerHTML);
+    document.documentElement.style.background = 'transparent';
+    document.body.style.cssText = 'margin:0;background:transparent';
+    document.body.innerHTML = '';
+    document.body.appendChild(defs);
+    const sheet = document.createElement('div');
+    sheet.style.cssText = 'display:grid;grid-template-columns:repeat(4,144px);width:576px';
+    sheet.innerHTML = frames
+      .map((f) => `<svg viewBox="0 -10 48 42" width="144" height="126" shape-rendering="crispEdges" style="display:block">${f}</svg>`)
+      .join('');
+    document.body.appendChild(sheet);
+    return frames.length;
+  }, hat);
+  if (frames !== 40) throw new Error(`Chef board: expected 40 frames, found ${frames}`);
+  await page.screenshot({ path: `${OUT}/${hat === 'toque' ? 'chef' : `chef-${hat}`}.png`, omitBackground: true });
+}
 await page.close();
+
+// ---------- 4b. look icons: the chef's first idle frame in every colour and in every hat ----------
+// ui/look-<colour>.svg (the toque, recoloured) and ui/look-<hat>.svg (orange), pixel SVG for the
+// shop and the wardrobe. The crop leaves the pan out: art x 0..31, y 2..41 of the 48×42 frame.
+{
+  const LOOKS = JSON.parse(readFileSync('content/looks.json', 'utf8'));
+  const sheet = (hat) => readFileSync(`${OUT}/${hat === 'toque' ? 'chef' : `chef-${hat}`}.png`).toString('base64');
+  const jobs = [
+    ...LOOKS.colors.map((c) => ({ id: c.id, png: sheet('toque'), map: c.map ?? {} })),
+    ...LOOKS.hats.map((h) => ({ id: h.id, png: sheet(h.id), map: {} })),
+  ];
+  page = await browser.newPage();
+  const svgs = await page.evaluate(async (jobs) => {
+    const hex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+    const out = {};
+    for (const job of jobs) {
+      const img = new Image();
+      await new Promise((ok) => { img.onload = ok; img.src = 'data:image/png;base64,' + job.png; });
+      const c = document.createElement('canvas');
+      c.width = 144;
+      c.height = 126;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const data = g.getImageData(0, 0, 144, 126).data;
+      const rects = [];
+      for (let y = 2; y < 42; y++) {
+        let run = null;
+        const flush = () => { if (run) rects.push(`<rect x="${run.x}" y="${y}" width="${run.w}" height="1" fill="${run.c}"/>`); run = null; };
+        for (let x = 0; x < 32; x++) {
+          const i = ((y * 3 + 1) * 144 + (x * 3 + 1)) * 4;
+          if (data[i + 3] < 128) { flush(); continue; }
+          let col = hex(data[i], data[i + 1], data[i + 2]);
+          col = job.map[col] ?? col;
+          if (run && run.c === col) run.w++;
+          else { flush(); run = { x, w: 1, c: col }; }
+        }
+        flush();
+      }
+      out[job.id] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 2 32 40" shape-rendering="crispEdges">${rects.join('')}</svg>\n`;
+    }
+    return out;
+  }, jobs);
+  for (const [id, svg] of Object.entries(svgs)) writeFileSync(`${OUT}/ui/look-${id}.svg`, svg);
+  await page.close();
+}
 
 // ---------- 5. customers ----------
 // rows: walk, wait, happy, angry (frame ids as on the Customers board)
@@ -362,12 +415,14 @@ for (const [name, { prefix, w = 28 }] of Object.entries(CUSTOMERS)) {
   await page.screenshot({ path: `${OUT}/customers/${name}.png`, omitBackground: true });
 }
 
-// ---------- 6. the sous-chef: Мастер на все руки (frame ids u-…) of the SousChefs board ----------
+// ---------- 6. the helpers of the back room (the SousChefs board): frame ids u-… e-… p-… ----------
 // rows: idle, run, work, coming back with the plate
 const SOUS_ROWS = [['i1', 'i2', 'i1', 'i4'], ['r1', 'r2', 'r3', 'r2'], ['w1', 'w2', 'w3', 'w4'], ['c1', 'c2', 'c3', 'c2']];
+const HELPERS = { 'sous-chef': 'u', scout: 'e', planner: 'p' };
 page = await browser.newPage({ viewport: { width: 480, height: 456 } });
+for (const [name, who] of Object.entries(HELPERS)) {
 await page.setContent(board('SousChefs'));
-await page.evaluate((ROWS) => {
+await page.evaluate(({ ROWS, who }) => {
   const defs = document.querySelector('svg[width="0"]');
   document.documentElement.style.background = 'transparent';
   document.body.style.cssText = 'margin:0;background:transparent';
@@ -376,11 +431,12 @@ await page.evaluate((ROWS) => {
   const sheet = document.createElement('div');
   sheet.style.cssText = 'display:grid;grid-template-columns:repeat(4,120px);width:480px';
   sheet.innerHTML = ROWS.flat()
-    .map((f) => `<svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" style="display:block"><use href="#u-${f}"/></svg>`)
+    .map((f) => `<svg viewBox="0 -9 40 38" width="120" height="114" shape-rendering="crispEdges" style="display:block"><use href="#${who}-${f}"/></svg>`)
     .join('');
   document.body.appendChild(sheet);
-}, SOUS_ROWS);
-await page.screenshot({ path: `${OUT}/sous-chef.png`, omitBackground: true });
+}, { ROWS: SOUS_ROWS, who });
+await page.screenshot({ path: `${OUT}/${name}.png`, omitBackground: true });
+}
 await page.close();
 
 await browser.close();

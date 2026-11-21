@@ -1,0 +1,328 @@
+{
+  "click": {
+    "wave": "square",
+    "gain": 0.12,
+    "notes": [
+      {
+        "f": 880,
+        "dur": 0.03
+      }
+    ]
+  },
+  "pick": {
+    "wave": "square",
+    "gain": 0.14,
+    "notes": [
+      {
+        "f": 520,
+        "to": 820,
+        "dur": 0.07
+      }
+    ]
+  },
+  "put": {
+    "wave": "square",
+    "gain": 0.14,
+    "notes": [
+      {
+        "f": 700,
+        "to": 380,
+        "dur": 0.07
+      }
+    ]
+  },
+  "chop": {
+    "wave": "noise",
+    "gain": 0.5,
+    "notes": [
+      {
+        "f": 2600,
+        "to": 1800,
+        "dur": 0.045
+      }
+    ]
+  },
+  "plate": {
+    "wave": "triangle",
+    "gain": 0.2,
+    "notes": [
+      {
+        "f": 1568,
+        "dur": 0.05
+      },
+      {
+        "f": 2093,
+        "dur": 0.09
+      }
+    ]
+  },
+  "plop": {
+    "wave": "sine",
+    "gain": 0.3,
+    "notes": [
+      {
+        "f": 220,
+        "to": 520,
+        "dur": 0.09
+      }
+    ]
+  },
+  "ding": {
+    "wave": "sine",
+    "gain": 0.22,
+    "decay": true,
+    "notes": [
+      {
+        "f": 1319,
+        "dur": 0.45
+      }
+    ]
+  },
+  "coins": {
+    "wave": "square",
+    "gain": 0.11,
+    "notes": [
+      {
+        "f": 1047,
+        "dur": 0.05
+      },
+      {
+        "f": 1319,
+        "dur": 0.05
+      },
+      {
+        "f": 1568,
+        "dur": 0.05
+      },
+      {
+        "f": 2093,
+        "dur": 0.14
+      }
+    ]
+  },
+  "coin": {
+    "wave": "square",
+    "gain": 0.11,
+    "notes": [
+      {
+        "f": 1568,
+        "dur": 0.05
+      },
+      {
+        "f": 2093,
+        "dur": 0.1
+      }
+    ]
+  },
+  "refuse": {
+    "wave": "square",
+    "gain": 0.15,
+    "notes": [
+      {
+        "f": 196,
+        "to": 147,
+        "dur": 0.16
+      }
+    ]
+  },
+  "trash": {
+    "wave": "noise",
+    "gain": 0.45,
+    "notes": [
+      {
+        "f": 1400,
+        "to": 300,
+        "dur": 0.16
+      }
+    ]
+  },
+  "wash": {
+    "wave": "noise",
+    "gain": 0.3,
+    "notes": [
+      {
+        "f": 2400,
+        "to": 1200,
+        "dur": 0.32
+      }
+    ]
+  },
+  "paper": {
+    "wave": "noise",
+    "gain": 0.3,
+    "notes": [
+      {
+        "f": 5200,
+        "to": 4000,
+        "dur": 0.05
+      },
+      {
+        "f": 4200,
+        "to": 5600,
+        "dur": 0.06
+      }
+    ]
+  },
+  "pages": {
+    "wave": "noise",
+    "gain": 0.3,
+    "notes": [
+      {
+        "f": 5200,
+        "to": 3800,
+        "dur": 0.06
+      },
+      {
+        "f": 4800,
+        "to": 3600,
+        "dur": 0.06
+      },
+      {
+        "f": 5400,
+        "to": 3800,
+        "dur": 0.07
+      }
+    ]
+  },
+  "bell": {
+    "wave": "sine",
+    "gain": 0.16,
+    "decay": true,
+    "notes": [
+      {
+        "f": 1760,
+        "dur": 0.12
+      },
+      {
+        "f": 1319,
+        "dur": 0.35
+      }
+    ]
+  },
+  "happy": {
+    "wave": "square",
+    "gain": 0.1,
+    "notes": [
+      {
+        "f": 784,
+        "dur": 0.07
+      },
+      {
+        "f": 1047,
+        "dur": 0.1
+      }
+    ]
+  },
+  "angry": {
+    "wave": "square",
+    "gain": 0.12,
+    "notes": [
+      {
+        "f": 330,
+        "dur": 0.1
+      },
+      {
+        "f": 233,
+        "dur": 0.2
+      }
+    ]
+  },
+  "whoosh": {
+    "wave": "noise",
+    "gain": 0.35,
+    "notes": [
+      {
+        "f": 500,
+        "to": 2600,
+        "dur": 0.2
+      }
+    ]
+  },
+  "sweep": {
+    "wave": "noise",
+    "gain": 0.4,
+    "notes": [
+      {
+        "f": 3200,
+        "to": 700,
+        "dur": 0.28
+      }
+    ]
+  },
+  "scribble": {
+    "wave": "noise",
+    "gain": 0.3,
+    "notes": [
+      {
+        "f": 6000,
+        "dur": 0.04
+      },
+      {
+        "f": 4800,
+        "dur": 0.03
+      },
+      {
+        "f": 6400,
+        "dur": 0.05
+      }
+    ]
+  },
+  "buy": {
+    "wave": "square",
+    "gain": 0.11,
+    "notes": [
+      {
+        "f": 1568,
+        "dur": 0.05
+      },
+      {
+        "f": 2093,
+        "dur": 0.05
+      },
+      {
+        "f": 2637,
+        "dur": 0.16
+      }
+    ]
+  },
+  "fanfare": {
+    "wave": "square",
+    "gain": 0.1,
+    "notes": [
+      {
+        "f": 523,
+        "dur": 0.1
+      },
+      {
+        "f": 659,
+        "dur": 0.1
+      },
+      {
+        "f": 784,
+        "dur": 0.1
+      },
+      {
+        "f": 1047,
+        "dur": 0.32
+      }
+    ]
+  },
+  "fail": {
+    "wave": "triangle",
+    "gain": 0.22,
+    "notes": [
+      {
+        "f": 392,
+        "dur": 0.16
+      },
+      {
+        "f": 330,
+        "dur": 0.16
+      },
+      {
+        "f": 262,
+        "dur": 0.36
+      }
+    ]
+  }
+}

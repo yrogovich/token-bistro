@@ -8,8 +8,9 @@
  * `assembled`: a dish put together without a plate (sausage in the bread); it still has to be plated to be served
  * `card`: a recipe card taken from the shelf (ref = the dish it is for); it lies on the table only while it is needed
  * `tray`: what the sous-chef brings back, under a cloche (ref = the order it was made for)
+ * `recipe`: the recipe of a dish that is not on the menu, read in the archive or brought by the planner (ref = the dish)
  */
-export type SlotKind = 'ingredient' | 'chopped' | 'assembled' | 'leftover' | 'ticket' | 'clarification' | 'dish' | 'plate' | 'rules' | 'note' | 'card' | 'tray';
+export type SlotKind = 'ingredient' | 'chopped' | 'assembled' | 'leftover' | 'ticket' | 'clarification' | 'dish' | 'plate' | 'rules' | 'note' | 'card' | 'tray' | 'recipe';
 
 export interface Slot {
   kind: SlotKind;
@@ -83,10 +84,11 @@ export function clear(_table: TableState): TableState {
 /**
  * `/compact` — the note. Everything goes, replaced by a single "note" slot
  * that summarises the active orders, so the chef does not need to re-read tickets.
- * Permanent slots (kitchen rules on the wall) survive.
+ * Permanent slots (kitchen rules on the wall) survive, and so do recipes that were looked up:
+ * the note keeps what was found out, not how.
  */
 export function compact(table: TableState): TableState {
-  const rules = table.slots.filter((s) => s.kind === 'rules');
+  const rules = table.slots.filter((s) => s.kind === 'rules' || s.kind === 'recipe');
   // An earlier note is folded into the new one, so compacting twice does not lose the order.
   const note: Slot = { kind: 'note', ref: rememberedOrders(table).join(',') };
   return { slots: [...rules, note] };

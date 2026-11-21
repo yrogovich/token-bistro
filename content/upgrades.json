@@ -1,0 +1,20 @@
+{
+  "knife": {
+    "chopMul": 0.5
+  },
+  "plate": {
+    "extraPlates": 2
+  },
+  "shoes": {
+    "speedMul": 1.15
+  },
+  "pot": {
+    "cookMul": 0.6
+  },
+  "dishwasher": {
+    "autoWash": true
+  },
+  "auto-note": {
+    "autoNote": true
+  }
+}

@@ -27,6 +27,8 @@ export interface OrderDef {
   clarifiedDish?: string;
   /** a banquet: more dishes on the same ticket, after `dish` */
   more?: string[];
+  /** vague as "the same as last time": asking does not help, the answer is in the order book (the archive) */
+  recall?: boolean;
 }
 
 /** served: happy · rejected: got the wrong thing · expired: ran out of patience and left */
@@ -52,6 +54,8 @@ export type OrderEvent =
   | { type: 'none' }
   | { type: 'ticket-read'; order: OrderDef; slot: number }
   | { type: 'clarified'; order: OrderDef; slot: number }
+  /** asked about "the same as last time": the customer does not remember, it is in the order book */
+  | { type: 'ask-book'; order: OrderDef }
   | { type: 'full' }
   | { type: 'forgot' }
   /** something ready but not on a plate: nothing is handed over without one */
@@ -99,6 +103,11 @@ export function arrive(shift: ShiftState): ShiftState {
 
 export function isClarified(shift: ShiftState, order: OrderDef): boolean {
   return shift.clarified.includes(order.id);
+}
+
+/** The order is clear now: what it wants was found out (asked, or looked up). */
+export function clarify(shift: ShiftState, order: OrderDef): ShiftState {
+  return isClarified(shift, order) ? shift : { ...shift, clarified: [...shift.clarified, order.id] };
 }
 
 export function isDelegated(shift: ShiftState, order: OrderDef): boolean {
@@ -218,7 +227,9 @@ export function useOrderWindow(kitchen: KitchenState, shift: ShiftState, roll: n
       return { kitchen: placed.kitchen, shift, event: { type: 'ticket-read', order: unread, slot: placed.slot } };
     }
     // Everything is read: ask about a vague ticket, and the answer lands on the table.
-    const vague = open.find((o) => o.vague && !isClarified(shift, o));
+    const vague = open.find((o) => o.vague && !o.recall && !isClarified(shift, o));
+    const recall = open.find((o) => o.recall && !isClarified(shift, o) && !isDelegated(shift, o));
+    if (!vague && recall) return { kitchen, shift, event: { type: 'ask-book', order: recall } };
     if (vague) {
       const placed = putOnTable(kitchen, { kind: 'clarification', ref: vague.id });
       if (!placed) return { kitchen, shift, event: { type: 'full' } };

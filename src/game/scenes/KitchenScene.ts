@@ -53,7 +53,44 @@ import { recipeStrip } from '@/rules/recipes';
 import { bestStars, levelStates, nextShift, shiftKey, starsFor } from '@/rules/progress';
 import { fraction, isExpired, startPatience, tickPatience, type Patience } from '@/rules/patience';
 import { emptyLedger, ledgerTotal, payoutForDelivered, payoutForExpired, payoutForPart, payoutForSous, record, type Ledger, type Payout } from '@/rules/economy';
-import { dropLeftOrders, FREE, inBackRoom, tickSous, useBackRoom, type SousState } from '@/rules/sous';
+import { dropLeftOrders, FREE, inBackRoom, tickCrew, useBackRoom, type Crew, type HelperConfig } from '@/rules/sous';
+import { lookupFor, useArchive } from '@/rules/research';
+import { boostedConfig, boostsOf, NO_BOOSTS, washByItself, type Boosts } from '@/rules/upgrades';
+import { upgradeEffects } from '@/content/extras';
+import { getLang, key, t } from '@/i18n/i18n';
+import { openWardrobe, pickLanguage } from '../start';
+import { audio } from '@/audio/audio';
+
+/** What each happening at a station sounds like (content/audio/sfx.json). */
+const KITCHEN_SOUNDS: Partial<Record<KitchenEvent['type'], string>> = {
+  picked: 'pick',
+  placed: 'put',
+  returned: 'put',
+  'card-returned': 'put',
+  plated: 'plate',
+  cooking: 'plop',
+  'plate-returned': 'plate',
+  'in-sink': 'plate',
+  'wash-start': 'wash',
+  trashed: 'trash',
+  swept: 'sweep',
+  compacted: 'scribble',
+  'burners-busy': 'refuse',
+  'keep-plate': 'refuse',
+};
+/** ...and at the window. */
+const ORDER_SOUNDS: Partial<Record<OrderEvent['type'], string>> = {
+  'ticket-read': 'paper',
+  clarified: 'paper',
+  'served-part': 'coin',
+  served: 'coins',
+  rejected: 'angry',
+  'wrong-dish': 'refuse',
+  'ask-book': 'refuse',
+  full: 'refuse',
+  'needs-plate': 'refuse',
+  forgot: 'refuse',
+};
 import { loadSave, writeSave, type SaveData } from '@/save/save';
 import { orderId, shiftOf, ticketFields, toOrderDefs } from '@/content/orders';
 import { hud } from '@/ui/hud';
@@ -91,7 +128,7 @@ const ORIGIN_X = { front: 16 / 48, mirrored: 32 / 48 };
 const DISH_SPRITES: Record<string, string> = {};
 const CHOPPED_SPRITES: Record<string, string> = {};
 /** What closed orders and chopping leave behind: drawn as rubbish, so it is obvious it can go. */
-const LEFTOVER_SPRITES: Record<string, string> = { scroll: 'item-crumpled', bubble: 'item-bubble_flat' };
+const LEFTOVER_SPRITES: Record<string, string> = { scroll: 'item-crumpled', bubble: 'item-bubble_flat', page: 'item-crumpled' };
 const PLATE_SPRITES: Record<string, string> = { clean: 'item-plates_1', dirty: 'item-dirty_1' };
 /** a dish put together without its plate: `<sprite>_bare` */
 const ASSEMBLED_SPRITES: Record<string, string> = {};
@@ -132,6 +169,8 @@ function spriteFor(item: Item): { key: string; alpha: number } {
       return { key: 'item-card', alpha: 1 };
     case 'tray':
       return { key: 'item-tray', alpha: 1 };
+    case 'recipe':
+      return { key: 'item-recipe_page', alpha: 1 };
     case 'chopped':
       return { key: CHOPPED_SPRITES[item.ref] ?? `item-${item.ref}`, alpha: 1 };
     case 'leftover':
@@ -143,33 +182,34 @@ function spriteFor(item: Item): { key: string; alpha: number } {
 
 /** What the marker says next to the E key. Controls and recipe steps only, never the lesson. */
 const HINT_TEXT: Record<HintAction, string> = {
-  read: 'прочитать билет',
-  ask: 'переспросить',
-  serve: 'отдать блюдо',
-  'take-dirty': 'забрать грязные тарелки',
-  take: 'взять продукт',
-  return: 'вернуть в ящик',
-  chop: 'нарезать',
-  'take-chopped': 'взять нарезку',
-  plate: 'выложить на тарелку',
-  'take-card': 'взять карточку',
-  'return-card': 'вернуть карточку',
-  'by-card': 'готовить по карточке',
-  put: 'положить на стол',
-  'pick-up': 'взять со стола',
-  'clear-away': 'взять старое',
-  cook: 'в кастрюлю',
-  'take-dish': 'налить в тарелку',
-  'take-plate': 'взять тарелку',
-  'return-plate': 'вернуть тарелку',
-  'to-sink': 'в мойку',
-  wash: 'помыть тарелку',
-  trash: 'выбросить',
-  sweep: 'смахнуть всё',
-  compact: 'оставить записку',
-  'take-ticket': 'взять билет',
-  'hand-over': 'отдать су-шефу',
-  'take-tray': 'забрать у су-шефа',
+  read: key('прочитать билет'),
+  ask: key('переспросить'),
+  serve: key('отдать блюдо'),
+  'take-dirty': key('забрать грязные тарелки'),
+  take: key('взять продукт'),
+  return: key('вернуть в ящик'),
+  chop: key('нарезать'),
+  'take-chopped': key('взять нарезку'),
+  plate: key('выложить на тарелку'),
+  'take-card': key('взять карточку'),
+  'return-card': key('вернуть карточку'),
+  'by-card': key('готовить по карточке'),
+  put: key('положить на стол'),
+  'pick-up': key('взять со стола'),
+  'clear-away': key('взять старое'),
+  cook: key('в кастрюлю'),
+  'take-dish': key('налить в тарелку'),
+  'take-plate': key('взять тарелку'),
+  'return-plate': key('вернуть тарелку'),
+  'to-sink': key('в мойку'),
+  wash: key('помыть тарелку'),
+  trash: key('выбросить'),
+  sweep: key('смахнуть всё'),
+  compact: key('оставить записку'),
+  'take-ticket': key('взять билет'),
+  'hand-over': key('отдать билет'),
+  'take-back': key('забрать готовое'),
+  'look-up': key('искать в архиве'),
 };
 
 const INK = 0x120a07;
@@ -190,8 +230,14 @@ const shelfCardFrame = (c: Point): Rect => ({ x: c.x - 22, y: c.y - 22, w: 44, h
 /** Where the dish is drawn on a card sprite centred at (0, 0): in its picture frame, at half size. */
 const CARD_DISH = { dx: -1, dy: -8 };
 
-/** The pass to the back room: the counter and the sous-chef behind it. */
-const passFrame = (s: Station): Rect => ({ x: s.rect.x + 8, y: s.rect.y - 50, w: s.rect.w - 16, h: s.rect.h + 42 });
+type HelperPlace = NonNullable<Station['helpers']>[number];
+/** A helper's place at the pass: from where he puts things down to where he stands. */
+const helperFrame = (h: HelperPlace): Rect => {
+  const left = Math.min(h.x, h.spot.x) - 42;
+  return { x: left, y: h.spot.y - 66, w: Math.max(h.x, h.spot.x) + 42 - left, h: 96 };
+};
+/** What each kind of helper brings out onto the pass. */
+const RESULT_SPRITE: Record<HelperConfig['role'], string> = { cook: 'item-tray', find: 'item-scroll', plan: 'item-recipe_page' };
 
 /** Window: the plates end is the right-hand part of the sill, from the plates spot on. */
 function windowFrame(s: Station, index: number): Rect {
@@ -293,16 +339,26 @@ export class KitchenScene extends Phaser.Scene {
   private cellImages: ({ image: Phaser.GameObjects.Image; y: number } | undefined)[] = [];
 
   /** Chopping or washing up in progress: the chef stands still until it is done. */
-  private busy: { kind: 'chop' | 'wash' | 'recipe'; slot: number; remaining: number; total: number } | null = null;
+  private busy: { kind: 'chop' | 'wash' | 'recipe' | 'read'; slot: number; remaining: number; total: number } | null = null;
+  /** what the kitchen purchases add up to (knife, plates, shoes, dishwasher, auto-note) */
+  private boosts: Boosts = NO_BOOSTS;
+  /** seconds since the dishwasher last finished a plate */
+  private dishwasherFor = 0;
+  /** something did not fit on the full table during this press of E (for the auto-note) */
+  private noRoomNow = false;
+  /** the knife was down on the last frame (one sound per stroke) */
+  private lastBeat = false;
   /** the shelf of recipe cards, and whether the cards for it have been bought */
   private shelf?: Station;
   private shelfOpen = false;
-  /** the pass to the back room, and whether the sous-chef there has been hired */
+  /** the pass to the back room and the helpers hired for it (shop id -> what he does and is called) */
   private backRoom?: Station;
-  private sousOpen = false;
-  private sous: SousState = FREE;
-  private sousSprite?: Phaser.GameObjects.Sprite;
-  /** what piles up on the sous-chef's own table while he works, and what it is made of */
+  private hired: Record<string, HelperConfig & { name: string }> = {};
+  private crew: Crew = {};
+  private helperSprites = new Map<string, Phaser.GameObjects.Sprite>();
+  /** the archive: the order book and the cookbooks */
+  private archive?: Station;
+  /** what piles up on the master's own table while he cooks, and what it is made of */
   private sousMess: Phaser.GameObjects.Image[] = [];
   private messKeys: string[] = [];
 
@@ -326,9 +382,16 @@ export class KitchenScene extends Phaser.Scene {
     this.backRoom = find('back-room');
     this.save = loadSave();
     this.shelfOpen = !!this.shelf && (!this.shelf.unlock || this.save.purchases.includes(this.shelf.unlock));
-    const pass = this.backRoom;
-    this.sousOpen = !!pass?.sous && !!this.level.sous && !pass.locked && (!pass.unlock || this.save.purchases.includes(pass.unlock));
-    this.sous = FREE;
+    this.archive = find('archive');
+    const places = this.backRoom?.locked ? [] : (this.backRoom?.helpers ?? []);
+    this.hired = Object.fromEntries(
+      places.flatMap((p) => {
+        const h = this.level.helpers?.[p.id];
+        return h && this.save.purchases.includes(p.id) ? [[p.id, h]] : [];
+      }),
+    );
+    this.crew = Object.fromEntries(Object.keys(this.hired).map((id) => [id, FREE]));
+    this.helperSprites = new Map();
     this.sousMess = [];
     this.messKeys = [];
     this.tools = (this.toolSlot?.tools ?? []).filter((t) => this.save.purchases.includes(t.id));
@@ -343,15 +406,20 @@ export class KitchenScene extends Phaser.Scene {
     this.stuckFor = 0;
     this.hinting = false;
     useRecipeSprites(this.level.recipes);
-    this.cfg = {
-      table: this.level.table,
-      burners: this.stove?.burners?.length ?? 0,
-      recipes: this.level.recipes,
-      defaultChopSec: 2,
-      defaultCookSec: this.stove?.cookSec ?? 10,
-      plates: this.level.plates.count,
-      washSec: this.level.plates.washSec,
-    };
+    this.boosts = boostsOf(upgradeEffects, this.save.purchases);
+    this.dishwasherFor = 0;
+    this.cfg = boostedConfig(
+      {
+        table: this.level.table,
+        burners: this.stove?.burners?.length ?? 0,
+        recipes: this.level.recipes,
+        defaultChopSec: 2,
+        defaultCookSec: this.stove?.cookSec ?? 10,
+        plates: this.level.plates.count,
+        washSec: this.level.plates.washSec,
+      },
+      this.boosts,
+    );
     this.state = createKitchen(this.cfg);
     this.shift = startShift(toOrderDefs(this.level, this.shiftNo));
     this.customers = new Map();
@@ -367,16 +435,21 @@ export class KitchenScene extends Phaser.Scene {
   }
 
   create(): void {
+    audio.music(this.level.music ?? null);
     this.add.image(0, 0, this.level.background).setOrigin(0, 0);
     // Customers stand behind the window: between the background and the window frame layer.
     this.customerLayer = this.add.container(0, 0);
-    // the sous-chef stands behind the pass like the customers behind the window, his own table behind him
-    const sous = this.backRoom?.sous;
-    if (this.sousOpen && sous) {
-      this.sousMess = sous.desk.map((p) => this.add.image(p.x, p.y, 'item-scraps').setScale(0.5).setVisible(false));
-      this.sousSprite = this.add.sprite(sous.x, sous.y, 'sous-chef', 0).setOrigin(SOUS_FRAME.originX, 1);
-      this.sousSprite.play('sous-idle');
-      this.customerLayer.add([...this.sousMess, this.sousSprite]);
+    // the helpers stand behind the pass like the customers behind the window; the master's own table is behind them
+    if (Object.values(this.hired).some((h) => h.role === 'cook')) {
+      this.sousMess = (this.backRoom?.desk ?? []).map((p) => this.add.image(p.x, p.y, 'item-scraps').setScale(0.5).setVisible(false));
+      this.customerLayer.add(this.sousMess);
+    }
+    for (const place of this.backRoom?.helpers ?? []) {
+      if (!this.hired[place.id]) continue;
+      const sprite = this.add.sprite(place.x, place.y, place.id, 0).setOrigin(SOUS_FRAME.originX, 1);
+      sprite.play(`${place.id}-idle`);
+      this.helperSprites.set(place.id, sprite);
+      this.customerLayer.add(sprite);
     }
     const front = this.level.windowFront;
     this.add.image(front.x, front.y, front.image).setOrigin(0, 0);
@@ -391,6 +464,9 @@ export class KitchenScene extends Phaser.Scene {
       this.add.image(this.toolSlot.rect.x - 1, this.toolSlot.rect.y - 1, 'slot-ghost').setOrigin(0, 0);
     }
     for (const t of this.tools) this.add.image(t.x, t.y, `tool-${t.id}`);
+    // the dishwasher stands in the sink unit's cupboard
+    const basin = this.sink?.slots?.[1];
+    if (this.boosts.autoWash && basin) this.add.image(basin.x, basin.y + 84, 'tool-dishwasher');
     this.items = this.add.container(0, 0);
     this.chef = this.add.sprite(this.pos.x, this.pos.y, 'chef', 0).setOrigin(ORIGIN_X.front, ORIGIN_Y);
     this.held = this.add.image(0, 0, 'item-tomato').setVisible(false);
@@ -401,7 +477,7 @@ export class KitchenScene extends Phaser.Scene {
     if (import.meta.env.DEV) (window as unknown as { __kitchen?: KitchenScene }).__kitchen = this;
 
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,E') as typeof this.keys;
-    const toolNames = this.tools.map((t) => this.level.shop.find((i) => i.id === t.id)?.title ?? t.id).join(' · ');
+    const toolNames = this.tools.map((tool) => t(this.level.shop.find((i) => i.id === tool.id)?.title ?? tool.id)).join(' · ');
     hud.mount(this.level, {
       shift: { n: this.shiftNo, of: this.level.shifts.length, title: this.shiftData.title },
       coins: this.save.coins,
@@ -437,6 +513,7 @@ export class KitchenScene extends Phaser.Scene {
       if (unhappyCount(this.shift) >= this.level.timer.failAtUnhappy) {
         this.finished = true;
         hud.setHint(null);
+        audio.sfx('fail');
         overlay.openShiftFailed(unhappyCount(this.shift), restart);
         return;
       }
@@ -492,6 +569,7 @@ export class KitchenScene extends Phaser.Scene {
       onComplete: () => {
         if (customer.phase !== 'in') return;
         customer.phase = 'wait';
+        audio.sfx('bell');
         sprite.play(`${order.customer}-wait`);
         this.sinceArrival = 0;
         this.progress();
@@ -502,6 +580,8 @@ export class KitchenScene extends Phaser.Scene {
 
   /** Bank the shift's coins and open the shop. */
   private closeShift(): void {
+    audio.sfx('fanfare');
+    audio.music('shop');
     const key = shiftKey(this.level.id, this.shiftNo);
     const completedShifts = [...new Set([...this.save.completedShifts, key])];
     this.save = {
@@ -525,7 +605,8 @@ export class KitchenScene extends Phaser.Scene {
         customers,
         failAtUnhappy: this.level.timer.failAtUnhappy,
         wallet: this.save.coins,
-        items: this.level.shop,
+        // a helper is sold once the shift that shows what he is for is over
+        items: this.level.shop.filter((i) => (i.afterShift ?? 1) <= this.shiftNo),
         owned: this.save.purchases,
       }),
       {
@@ -533,6 +614,7 @@ export class KitchenScene extends Phaser.Scene {
           const item = this.level.shop.find((i) => i.id === id);
           if (!item || this.save.purchases.includes(id) || this.save.coins < item.price) return;
           this.save = { ...this.save, coins: this.save.coins - item.price, purchases: [...this.save.purchases, id] };
+          audio.sfx('buy');
           writeSave(this.save);
         },
         onNext: () => this.showMap(),
@@ -545,6 +627,7 @@ export class KitchenScene extends Phaser.Scene {
    * Picking a kitchen starts its shift.
    */
   showMap(onBack?: () => void): void {
+    audio.music('shop');
     this.save = loadSave();
     const road = roadShifts();
     const built = builtShifts();
@@ -563,6 +646,8 @@ export class KitchenScene extends Phaser.Scene {
         })),
       },
       {
+        onWardrobe: () => openWardrobe(this, { onDone: () => this.showMap(onBack), onBack: () => this.showMap(onBack) }),
+        onLanguage: () => pickLanguage(getLang(), () => this.showMap(onBack)),
         onPlay: (id, shift) => {
           overlay.close();
           this.scene.start('kitchen', { levelId: id, shift });
@@ -585,7 +670,8 @@ export class KitchenScene extends Phaser.Scene {
       this.state = result.kitchen;
       this.shift = result.shift;
       this.pay(payoutForExpired(this.level.economy));
-      hud.say('<b>Клиент не дождался.</b>', this.pos, 2200);
+      audio.sfx('angry');
+      hud.say(t('<b>Клиент не дождался.</b>'), this.pos, 2200);
       hud.setUnhappy(unhappyCount(this.shift));
       this.dismissCustomer(c.order, 'angry');
       this.returnUnneededCards();
@@ -631,8 +717,9 @@ export class KitchenScene extends Phaser.Scene {
   /** The dishes ordered in this shift and how each is made, for the pause menu. */
   menu(): MenuDish[] {
     const ordered = new Set(this.shiftData.orders.flatMap((o) => [o.dish ?? o.clarified?.dish, ...(o.more ?? [])]));
+    // a dish off the menu is not in the menu of the day
     return Object.entries(this.level.recipes)
-      .filter(([id]) => ordered.has(id))
+      .filter(([id, r]) => ordered.has(id) && !r.hidden)
       .map(([, r]) => ({ title: r.title, sprite: r.sprite, recipe: recipeStrip(r) }));
   }
 
@@ -642,11 +729,13 @@ export class KitchenScene extends Phaser.Scene {
       const data = this.shiftData.orders.find((o) => orderId(o) === c.order.id);
       if (!data) return [];
       // a ticket with the sous-chef is neither read nor forgotten: it is in the back room
-      const withSous = this.sousOpen && inBackRoom(this.sous, this.shift, c.order);
+      const withSous = inBackRoom(this.crew, this.shift, c.order);
       const unread = !remembers(this.state, c.order) && !withSous;
       if (!unread) this.readOnce.add(c.order.id);
       const clarified = isClarified(this.shift, c.order);
-      const dish = expectedDish(this.shift, c.order);
+      const lookup = lookupFor(this.state, this.shift, this.level.recipes, c.order);
+      // a dish off the menu shows nothing of itself until its recipe is on the table
+      const dish = lookup?.kind === 'recipe' ? null : expectedDish(this.shift, c.order);
       const served = [...(this.shift.served[c.order.id] ?? [])];
       const banquet = isBanquet(c.order)
         ? dishesOf(this.shift, c.order).map((d) => {
@@ -667,6 +756,7 @@ export class KitchenScene extends Phaser.Scene {
           patience: this.timerOn ? fraction(c.patience) : null,
           banquet,
           withSous,
+          stamp: lookup?.kind === 'recipe' ? t('РЕЦЕПТ В АРХИВЕ') : lookup?.kind === 'recall' ? t('В КНИГЕ ЗАКАЗОВ') : undefined,
           ...ticketFields(data, clarified),
         },
       ];
@@ -679,10 +769,15 @@ export class KitchenScene extends Phaser.Scene {
 
     const before = this.state;
     this.state = tickKitchen(this.state, dt);
-    if (before.burners.some((b, i) => b && b.remainingSec > 0 && this.state.burners[i]?.remainingSec === 0)) this.redraw();
+    if (before.burners.some((b, i) => b && b.remainingSec > 0 && this.state.burners[i]?.remainingSec === 0)) {
+      // the pot is done
+      audio.sfx('ding');
+      this.redraw();
+    }
 
     this.fx.clear();
-    this.tickSous(dt);
+    this.tickHelpers(dt);
+    this.tickDishwasher(dt);
     this.drawOrderBoard();
     this.drawBurnerBars();
     this.tickCustomers(dt);
@@ -697,10 +792,16 @@ export class KitchenScene extends Phaser.Scene {
       // knife strokes: the product jumps in its cell
       const chopped = this.busy.kind === 'chop' ? this.cellImages[this.busy.slot] : undefined;
       if (chopped) chopped.image.y = chopped.y - (this.chopBeat() ? 3 : 0);
+      // a knife stroke on every down beat, by hand or by the card
+      const beat = this.chopBeat();
+      if ((this.busy.kind === 'chop' || this.busy.kind === 'recipe') && beat && !this.lastBeat) audio.sfx('chop');
+      this.lastBeat = beat;
       this.drawBar(this.pos.x, this.pos.y - CHEF_FRAME.height - 4, 1 - this.busy.remaining / this.busy.total, 0xfff6e0);
       if (this.busy.remaining <= 0) {
         const { kind, slot } = this.busy;
-        this.state = kind === 'chop' ? finishChop(this.state, slot) : kind === 'recipe' ? finishRecipe(this.state, slot) : finishWash(this.state);
+        if (kind === 'chop') this.state = finishChop(this.state, slot);
+        else if (kind === 'recipe') this.state = finishRecipe(this.state, slot);
+        else if (kind === 'wash') this.state = finishWash(this.state);
         this.busy = null;
         this.redraw();
         this.progress();
@@ -722,7 +823,8 @@ export class KitchenScene extends Phaser.Scene {
     const crate = target?.station.kind === 'pantry' ? target : undefined;
     // on the shelf only the card's title shows; the recipe itself is read when the card is out
     const card = target?.station.kind === 'shelf' ? this.shelf?.cards?.[target.index] : undefined;
-    const name = crate?.station.name ?? (card && cardOnShelf(this.state, this.cfg, card.dish) ? this.level.recipes[card.dish]?.title : undefined);
+    const raw = crate?.station.name ?? (card && cardOnShelf(this.state, this.cfg, card.dish) ? this.level.recipes[card.dish]?.title : undefined);
+    const name = raw === undefined ? undefined : t(raw);
     const at = crate ?? (card ? target : undefined);
     hud.setName(name ?? null, at && { x: at.frame.x + at.frame.w / 2, y: at.frame.y - 8 });
     if (target) {
@@ -776,7 +878,7 @@ export class KitchenScene extends Phaser.Scene {
     if (this.idleFor >= idleSec || this.stuckFor >= stuckSec) this.hinting = true;
     if (!this.hinting) return hud.setHint(null);
 
-    const hint = nextStep(this.state, this.shift, this.cfg, { customerWaiting: waiting, tools: this.toolIds(), sous: this.sousOpen ? this.sous : undefined });
+    const hint = nextStep(this.state, this.shift, this.cfg, { customerWaiting: waiting, tools: this.toolIds(), helpers: this.hired, crew: this.crew });
     const f = hint && this.hintFrame(hint);
     if (!hint || !f) return hud.setHint(null);
 
@@ -789,7 +891,7 @@ export class KitchenScene extends Phaser.Scene {
     this.fx.lineStyle(3, INK, 1).strokeRect(f.x - 5, f.y - 5, f.w + 10, f.h + 10);
     this.fx.lineStyle(3, GOLD, 1).strokeRect(f.x - 2, f.y - 2, f.w + 4, f.h + 4);
     this.drawArrow(x, tip);
-    hud.setHint(HINT_TEXT[hint.action], { x: beside ? x - 80 : x, y: tip - 21 - 8 });
+    hud.setHint(t(HINT_TEXT[hint.action]), { x: beside ? x - 80 : x, y: tip - 21 - 8 });
   }
 
   /** What to outline for a hint, in stage px. */
@@ -827,8 +929,12 @@ export class KitchenScene extends Phaser.Scene {
         const c = this.shelf?.cards?.find((card) => card.dish === hint.item);
         return c && shelfCardFrame(c);
       }
-      case 'back-room':
-        return this.backRoom && passFrame(this.backRoom);
+      case 'back-room': {
+        const place = this.backRoom?.helpers?.find((h) => h.id === hint.helper);
+        return place && helperFrame(place);
+      }
+      case 'archive':
+        return this.archive?.rect;
     }
   }
 
@@ -861,7 +967,7 @@ export class KitchenScene extends Phaser.Scene {
     this.facing = dx !== 0 ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
 
     // A cluttered table slows the chef down: the pain of a full context is measured in time.
-    const step = this.level.chef.speed * speedMultiplier(tableOf(this.state), this.cfg.table) * dt;
+    const step = this.level.chef.speed * this.boosts.speedMul * speedMultiplier(tableOf(this.state), this.cfg.table) * dt;
     const len = Math.hypot(dx, dy);
     const f = this.level.floor;
 
@@ -941,7 +1047,7 @@ export class KitchenScene extends Phaser.Scene {
     let best: Station | undefined;
     let bestD = REACH;
     for (const s of this.solids) {
-      if (s.locked || (s.kind === 'back-room' && !this.sousOpen)) continue;
+      if (s.locked || (s.kind === 'back-room' && Object.keys(this.hired).length === 0)) continue;
       const d = distToRect(this.pos, s.rect);
       if (d <= bestD) {
         bestD = d;
@@ -973,7 +1079,12 @@ export class KitchenScene extends Phaser.Scene {
       const index = this.pos.y - CHEF_MIDDLE < (best.slots[0]!.y + best.slots[1]!.y) / 2 ? 0 : 1;
       return { station: best, index, frame: platesFrame(best.slots[index]!) };
     }
-    if (best.kind === 'back-room') return { station: best, index: 0, frame: passFrame(best) };
+    if (best.kind === 'back-room' && best.helpers) {
+      // the helper the chef stands in front of, of those hired
+      const hired = best.helpers.map((h, i) => ({ h, i })).filter(({ h }) => this.hired[h.id]);
+      const pick = hired[nearestIndex(this.pos, hired.map(({ h }) => ({ x: h.x, y: this.pos.y })))]!;
+      return { station: best, index: pick.i, frame: helperFrame(pick.h) };
+    }
     if (best.kind === 'window') {
       const split = best.slots?.[1] ? best.slots[1].x - 30 : Infinity;
       const index = this.pos.x >= split ? 1 : 0;
@@ -982,18 +1093,23 @@ export class KitchenScene extends Phaser.Scene {
     return { station: best, index: 0, frame: best.rect };
   }
 
-  private interact(target: Target): void {
+  private interact(target: Target, again = true): void {
     const before = { state: this.state, shift: this.shift };
+    this.noRoomNow = false;
     if (target.station.kind === 'window') {
       this.useWindow(target.index);
     } else if (target.station.kind === 'back-room') {
-      this.usePass();
+      this.usePass(target.index);
+    } else if (target.station.kind === 'archive') {
+      this.useArchive();
     } else {
       const result = this.apply(target);
       if (result.event.type === 'swept' || result.event.type === 'compacted') this.sweepAway(result.state);
       this.state = result.state;
       this.react(result.event);
     }
+    // the table was full and the auto-note is there: it writes itself, and the press goes again
+    if (this.noRoomNow && again && this.writeNoteItself()) return this.interact(target, false);
     if (this.state !== before.state || this.shift !== before.shift || this.busy) this.progress();
     this.redraw();
     this.refreshTickets();
@@ -1008,6 +1124,7 @@ export class KitchenScene extends Phaser.Scene {
     const plates = this.state.plates.sill > 0;
     if (freeHands && plates && index === 1) {
       this.state = takeFromSill(this.state).state;
+      audio.sfx('plate');
       return;
     }
     // Nobody at the window (or the customer is still walking): nothing to read or hand over.
@@ -1036,30 +1153,37 @@ export class KitchenScene extends Phaser.Scene {
   }
 
   private reactToOrder(event: OrderEvent): void {
+    const sound = ORDER_SOUNDS[event.type];
+    if (sound) audio.sfx(sound);
     switch (event.type) {
       case 'full':
-        hud.say('<b>Стол полон.</b> Билет некуда положить.', this.pos);
+        if (this.noRoom()) break;
+        hud.say(t('<b>Стол полон.</b> Билет некуда положить.'), this.pos);
         this.shake();
         this.lost();
         break;
       case 'needs-plate':
-        hud.say('Без тарелки не отдают. <b>Нужна тарелка.</b>', this.pos, 2400);
+        hud.say(t('Без тарелки не отдают. <b>Нужна тарелка.</b>'), this.pos, 2400);
         this.shake();
         this.lost();
         break;
       case 'forgot':
-        hud.say('Шеф не помнит заказ. Прочитай билет у окна.', this.pos);
+        hud.say(t('Шеф не помнит заказ. Прочитай билет у окна.'), this.pos);
         this.shake();
         this.lost();
         break;
+      case 'ask-book':
+        hud.say(t('«Не помню, что брал. <b>Посмотрите в книге заказов</b>».'), this.pos, 2400);
+        this.lost();
+        break;
       case 'wrong-dish':
-        hud.say('Клиент заказывал другое.', this.pos, 1600);
+        hud.say(t('Клиент заказывал другое.'), this.pos, 1600);
         this.shake();
         break;
       case 'served-part':
         // one dish of a banquet: paid for now, the customer waits for the rest
         this.pay(payoutForPart(this.level.economy));
-        hud.say(`Банкет: ещё <b>${event.left}</b>.`, this.pos, 1400);
+        hud.say(t('Банкет: ещё <b>{n}</b>.', { n: event.left }), this.pos, 1400);
         this.returnUnneededCards();
         break;
       case 'served': {
@@ -1075,7 +1199,7 @@ export class KitchenScene extends Phaser.Scene {
         break;
       }
       case 'rejected':
-        hud.say('<b>«Не то!»</b> Расплывчатый заказ стоило уточнить.', this.pos, 2600);
+        hud.say(t('<b>«Не то!»</b> Расплывчатый заказ стоило уточнить.'), this.pos, 2600);
         hud.setUnhappy(unhappyCount(this.shift));
         this.dismissCustomer(event.order, 'angry');
         this.returnUnneededCards();
@@ -1115,76 +1239,156 @@ export class KitchenScene extends Phaser.Scene {
 
   /** Something that cannot work: say why, and put the marker up at once. */
   private refuse(html: string, ms = 2400): void {
+    audio.sfx('refuse');
     hud.say(html, this.pos, ms);
     this.shake();
     this.lost();
   }
 
-  // --- the sous-chef ------------------------------------------------------
+  // --- automations ---------------------------------------------------------
 
-  /** E at the pass: hand him a read ticket, or take the tray he has brought out. */
-  private usePass(): void {
-    if (!this.level.sous) return;
-    const r = useBackRoom(this.state, this.shift, this.sous, this.level.sous);
+  /** The table is full. With the auto-note it is not the player's problem: true = it will write itself. */
+  private noRoom(): boolean {
+    if (!this.boosts.autoNote || !this.tools.some((t) => t.id === 'note')) return false;
+    this.noRoomNow = true;
+    return true;
+  }
+
+  /** The auto-note (auto-compact): the table is folded into one note, as the note tool would. */
+  private writeNoteItself(): boolean {
+    const r = useNote(this.state, openOrders(this.shift).map((o) => o.id));
+    if (r.event.type !== 'compacted') return false;
+    this.sweepAway(r.state);
+    this.state = r.state;
+    audio.sfx('scribble');
+    hud.say(t('Стол был полон: <b>записка написалась сама.</b>'), this.pos, 2000);
+    return true;
+  }
+
+  /** The dishwasher (a hook): every few seconds one plate the customers left comes back clean. */
+  private tickDishwasher(dt: number): void {
+    if (!this.boosts.autoWash) return;
+    const { sill, dirty } = this.state.plates;
+    if (sill + dirty === 0) {
+      this.dishwasherFor = 0;
+      return;
+    }
+    this.dishwasherFor += dt;
+    if (this.dishwasherFor < this.cfg.washSec * 2) return;
+    this.dishwasherFor = 0;
+    this.state = washByItself(this.state);
+    audio.sfx('plate');
+    this.redraw();
+  }
+
+  // --- the back room and the archive --------------------------------------
+
+  /** E at a helper's place at the pass: hand him a read ticket, or take what he has brought out. */
+  private usePass(index: number): void {
+    const id = this.backRoom?.helpers?.[index]?.id;
+    const me = id ? this.hired[id] : undefined;
+    if (!id || !me) return;
+    const r = useBackRoom(this.state, this.shift, this.crew, id, this.hired, this.level.recipes);
     this.state = r.kitchen;
     this.shift = r.shift;
-    this.sous = r.sous;
+    this.crew = r.crew;
+    const sprite = this.helperSprites.get(id);
     switch (r.event.type) {
       case 'handed': {
         this.pay(payoutForSous(r.event.fee));
-        const parts = dishesOf(this.shift, r.event.order).flatMap((d) => {
-          const recipe = this.level.recipes[d];
-          return recipe ? partsOf(recipe) : [];
-        });
-        this.messKeys = parts.map((p) => CHOPPED_SPRITES[p] ?? 'item-scraps');
-        this.sousSprite?.play('sous-work');
-        hud.say('Су-шеф взял заказ.', this.pos, 1400);
+        if (me.role === 'cook') {
+          const parts = dishesOf(this.shift, r.event.order).flatMap((d) => {
+            const recipe = this.level.recipes[d];
+            return recipe ? partsOf(recipe) : [];
+          });
+          this.messKeys = parts.map((p) => CHOPPED_SPRITES[p] ?? 'item-scraps');
+        }
+        sprite?.play(`${id}-work`);
+        audio.sfx('whoosh');
+        hud.say(t('{name} взял заказ.', { name: t(me.name) }), this.pos, 1400);
         break;
       }
       case 'busy':
-        this.refuse('Су-шеф занят. <b>Он берёт один заказ за раз.</b>');
+        this.refuse(t('{name} занят. <b>Он берёт один заказ за раз.</b>', { name: t(me.name) }));
         break;
       case 'vague':
-        this.refuse('Су-шеф не угадывает. <b>Сначала уточни заказ.</b>');
+        this.refuse(t('{name} не угадывает. <b>Сначала уточни заказ.</b>', { name: t(me.name) }));
+        break;
+      case 'not-mine':
+        this.refuse(
+          r.event.role === 'find'
+            ? t('Разведчик только ищет. <b>Ему отдают «как в прошлый раз».</b>')
+            : t('Планировщик только разбирает рецепты. <b>Ему отдают блюдо не из меню.</b>'),
+          2600,
+        );
         break;
       case 'not-ready':
-        hud.say('Су-шеф ещё готовит.', this.pos, 1200);
+        hud.say(t('{name} ещё работает.', { name: t(me.name) }), this.pos, 1200);
         break;
       case 'full':
-        this.refuse('<b>Стол полон.</b> Итогу су-шефа некуда лечь.');
+        if (!this.noRoom()) this.refuse(t('<b>Стол полон.</b> Принесённое некуда положить.'));
         break;
-      case 'tray-taken':
-        // he wipes his table for the next order
-        this.showMess(0);
-        this.sousSprite?.play('sous-idle');
+      case 'taken':
+        audio.sfx(me.role === 'cook' ? 'plate' : 'paper');
+        // the master wipes his table for the next order
+        if (me.role === 'cook') this.showMess(0);
+        sprite?.play(`${id}-idle`);
         break;
       default:
-        if (this.sous.status === 'free') this.refuse('Су-шефу отдают билет. <b>Возьми его со стола.</b>', 2000);
+        if (this.crew[id]?.status === 'free') this.refuse(t('{name} ждёт билет. <b>Возьми его со стола.</b>', { name: t(me.name) }), 2000);
         break;
     }
   }
 
-  /** He works while the chef runs about; his mess piles up on his own table. */
-  private tickSous(dt: number): void {
-    if (!this.sousOpen || this.sous.status !== 'working') return;
-    this.sous = tickSous(this.sous, dt);
-    const s = this.sous;
-    const sprite = this.sousSprite;
-    if (s.status === 'ready') {
-      // out he comes with the plate over his head, and the tray stands on the pass
-      sprite?.play('sous-return');
-      sprite?.once(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + 'sous-return', () => {
-        if (this.sous.status !== 'working') sprite.play('sous-idle');
-      });
-      this.redraw();
-      return;
+  /** E at the archive: the chef reads the order book or the cookbooks himself, and it all lands on his table. */
+  private useArchive(): void {
+    const r = useArchive(this.state, this.shift, this.level.recipes);
+    this.state = r.kitchen;
+    this.shift = r.shift;
+    switch (r.event.type) {
+      case 'found': {
+        audio.sfx('pages');
+        // the chef stands leafing through it: the time he spends here is the scout's, if he had one
+        const sec = this.archive?.readSec ?? 0;
+        if (sec > 0) this.busy = { kind: 'read', slot: -1, remaining: sec, total: sec };
+        hud.say(r.event.lookup.kind === 'recall' ? t('Нашёл в книге заказов.') : t('Нашёл рецепт.'), this.pos, 1400);
+        break;
+      }
+      case 'full':
+        if (!this.noRoom()) this.refuse(t('<b>Стол полон.</b> Прочитанное некуда положить.'));
+        break;
+      default:
+        hud.say(t('В архиве сейчас нечего искать.'), this.pos, 1400);
+        break;
     }
-    if (s.status !== 'working') return;
-    this.showMess(Math.ceil((1 - s.remainingSec / s.totalSec) * this.sousMess.length));
-    if (sprite) this.drawBar(sprite.x, sprite.y - 100, 1 - s.remainingSec / s.totalSec, 0xf2c230);
   }
 
-  /** The first n things on his table. */
+  /** They work while the chef runs about; the master's mess piles up on his own table. */
+  private tickHelpers(dt: number): void {
+    if (!Object.values(this.crew).some((h) => h.status === 'working')) return;
+    const before = this.crew;
+    this.crew = tickCrew(this.crew, dt);
+    let changed = false;
+    for (const [id, h] of Object.entries(this.crew)) {
+      const sprite = this.helperSprites.get(id);
+      if (h.status === 'ready' && before[id]?.status === 'working') {
+        // out he comes with it over his head, and it stands on the pass
+        sprite?.play(`${id}-return`);
+        audio.sfx('bell');
+        sprite?.once(Phaser.Animations.Events.ANIMATION_COMPLETE_KEY + `${id}-return`, () => {
+          if (this.crew[id]?.status !== 'working') sprite.play(`${id}-idle`);
+        });
+        changed = true;
+      }
+      if (h.status !== 'working') continue;
+      const done = 1 - h.remainingSec / h.totalSec;
+      if (this.hired[id]?.role === 'cook') this.showMess(Math.ceil(done * this.sousMess.length));
+      if (sprite) this.drawBar(sprite.x, sprite.y - 100, done, 0xf2c230);
+    }
+    if (changed) this.redraw();
+  }
+
+  /** The first n things on the master's table. */
   private showMess(n: number): void {
     this.sousMess.forEach((image, i) => {
       const on = i < n && this.messKeys.length > 0;
@@ -1193,17 +1397,22 @@ export class KitchenScene extends Phaser.Scene {
     });
   }
 
-  /** The customer whose order he was making has gone: his work is thrown out. */
+  /** A customer whose order was in the back room has gone: that work is thrown out. */
   private syncSous(): void {
-    const next = dropLeftOrders(this.sous, this.shift);
-    if (next === this.sous) return;
-    this.sous = next;
-    this.showMess(0);
-    this.sousSprite?.play('sous-idle');
+    const next = dropLeftOrders(this.crew, this.shift);
+    if (next === this.crew) return;
+    for (const [id, h] of Object.entries(next)) {
+      if (h.status !== 'free' || this.crew[id]?.status === 'free') continue;
+      if (this.hired[id]?.role === 'cook') this.showMess(0);
+      this.helperSprites.get(id)?.play(`${id}-idle`);
+    }
+    this.crew = next;
     this.redraw();
   }
 
   private react(event: KitchenEvent): void {
+    const sound = KITCHEN_SOUNDS[event.type];
+    if (sound) audio.sfx(sound);
     const refuse = (html: string, ms = 2400): void => this.refuse(html, ms);
     switch (event.type) {
       case 'chop-start':
@@ -1216,39 +1425,39 @@ export class KitchenScene extends Phaser.Scene {
         this.busy = { kind: 'recipe', slot: event.slot, remaining: event.sec, total: event.sec };
         break;
       case 'card-returned':
-        hud.say('Карточка вернулась на полку.', this.pos, 1200);
+        hud.say(t('Карточка вернулась на полку.'), this.pos, 1200);
         break;
       case 'full':
-        refuse('<b>Стол полон.</b> Положить некуда, а старое мешает.', 2200);
+        if (!this.noRoom()) refuse(t('<b>Стол полон.</b> Положить некуда, а старое мешает.'), 2200);
         break;
       case 'not-ready':
-        hud.say('Ещё готовится.', this.pos, 1200);
+        hud.say(t('Ещё готовится.'), this.pos, 1200);
         break;
       case 'burners-busy':
-        hud.say('Обе конфорки заняты.', this.pos, 1500);
+        hud.say(t('Обе конфорки заняты.'), this.pos, 1500);
         this.shake();
         break;
       case 'no-recipe':
         this.shake();
         break;
       case 'needs-chop':
-        refuse('Целиком не варят. <b>Сначала нарежь на столе.</b>');
+        refuse(t('Целиком не варят. <b>Сначала нарежь на столе.</b>'));
         break;
       case 'needs-base':
         {
           // the base by the name on its crate: "Хлеб", "Блины"
           const base = this.level.stations.find((s) => s.kind === 'pantry' && s.item === event.base)?.name ?? event.base;
-          refuse(`На пустую тарелку это не кладут. <b>Сначала ${base.toLowerCase()}.</b>`);
+          refuse(t('На пустую тарелку это не кладут. <b>Сначала {base}.</b>', { base: t(base).toLowerCase() }));
         }
         break;
       case 'needs-plate':
-        refuse('Суп в руках не унести. <b>Нужна тарелка.</b>');
+        refuse(t('Суп в руках не унести. <b>Нужна тарелка.</b>'));
         break;
       case 'no-plates':
-        refuse('Чистых тарелок нет. <b>Помой грязные.</b>');
+        refuse(t('Чистых тарелок нет. <b>Помой грязные.</b>'));
         break;
       case 'keep-plate':
-        hud.say('Тарелки не выбрасывают: их моют.', this.pos, 1800);
+        hud.say(t('Тарелки не выбрасывают: их моют.'), this.pos, 1800);
         this.shake();
         break;
       default:
@@ -1289,12 +1498,11 @@ export class KitchenScene extends Phaser.Scene {
     if (key) this.items.add(this.add.image(x + CARD_DISH.dx, y + CARD_DISH.dy, key).setScale(0.5));
   }
 
-  /** Tools the hints may point at: the ones standing in the kitchen, the recipe cards and the sous-chef once bought. */
+  /** Tools the hints may point at: the ones standing in the kitchen, the recipe cards and the helpers once bought. */
   private toolIds(): string[] {
     const ids = this.tools.map((t) => t.id);
     if (this.shelfOpen && this.shelf?.unlock) ids.push(this.shelf.unlock);
-    if (this.sousOpen && this.backRoom?.unlock) ids.push(this.backRoom.unlock);
-    return ids;
+    return [...ids, ...Object.keys(this.hired)];
   }
 
   /** A card lies on the table only while somebody at the window still wants its dish. */
@@ -1354,9 +1562,13 @@ export class KitchenScene extends Phaser.Scene {
     const sill = this.window?.slots?.[1];
     if (sill) this.stack(this.state.plates.sill, PLATE_SPRITES.dirty!, sill);
 
-    // the sous-chef's tray, under its cloche, waiting on the pass
-    const traySpot = this.backRoom?.slots?.[0];
-    if (traySpot && this.sous.status === 'ready') this.place({ kind: 'tray', ref: this.sous.order }, traySpot);
+    // what the helpers have brought out, waiting on the pass: the master's tray, the scout's answer, the planner's recipe
+    for (const place of this.backRoom?.helpers ?? []) {
+      const role = this.hired[place.id]?.role;
+      if (!role || this.crew[place.id]?.status !== 'ready') continue;
+      const image = this.add.image(place.spot.x, place.spot.y - 4, RESULT_SPRITE[role]);
+      this.items.add(image);
+    }
 
     if (this.state.hand) {
       const { key, alpha } = spriteFor(this.state.hand);
@@ -1387,10 +1599,12 @@ export class KitchenScene extends Phaser.Scene {
     this.chalkIcons.forEach((icon, i) => {
       const c = rows[i];
       const y = top + i * rowH;
-      const dish = c && remembers(this.state, c.order) ? expectedDish(this.shift, c.order) : null;
-      // an order in the back room shows as the tray it will come back on
-      const away = c && this.sousOpen && inBackRoom(this.sous, this.shift, c.order);
-      const key = away ? 'item-tray' : dish ? DISH_SPRITES[dish] : undefined;
+      // a dish off the menu stays a question mark until its recipe is on the table
+      const secret = c && lookupFor(this.state, this.shift, this.level.recipes, c.order)?.kind === 'recipe';
+      const dish = c && !secret && remembers(this.state, c.order) ? expectedDish(this.shift, c.order) : null;
+      // an order the master is cooking shows as the tray it will come back on
+      const cooking = c && Object.entries(this.crew).some(([id, h]) => h.status !== 'free' && h.order === c.order.id && this.hired[id]?.role === 'cook');
+      const key = cooking ? 'item-tray' : dish ? DISH_SPRITES[dish] : undefined;
       icon.setVisible(Boolean(c && key));
       if (!c) return;
       if (key) {

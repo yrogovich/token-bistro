@@ -11,7 +11,8 @@ describe('level data', () => {
     expect(level.stage).toEqual({ width: 1280, height: 800 });
     expect(level.table.capacity).toBe(8);
     expect(level.shifts.map((s) => s.orders.length)).toEqual([5, 6, 7]);
-    expect(level.shop.map((s) => s.price)).toEqual([40, 60]);
+    // the scenario's two Claude tools: the broom and the note
+    expect(level.shop.filter((s) => s.kind === 'tool').map((s) => s.price)).toEqual([40, 60]);
   });
 
   it('stations stay inside the stage', () => {
@@ -65,7 +66,7 @@ describe('level data', () => {
 
   it('every tool in the shop has a card and a place in the kitchen', () => {
     const slot = level.stations.find((s) => s.kind === 'upgrade-slot');
-    for (const item of level.shop) {
+    for (const item of level.shop.filter((i) => i.kind === 'tool')) {
       expect(existsSync(`content/cards/${item.card}.md`), item.card).toBe(true);
       const spot = slot?.tools?.find((t) => t.id === item.id);
       expect(spot, item.id).toBeDefined();
@@ -132,24 +133,54 @@ describe('every level', () => {
         }
       });
 
-      it('a kitchen with a sous-chef has his pass, his price and his art', () => {
-        const pass = lv.stations.find((s) => s.kind === 'back-room' && s.sous);
-        expect(Boolean(pass)).toBe(Boolean(lv.sous));
-        if (!pass || !lv.sous) return;
-        expect(pass.slots?.length, 'the spot for his tray').toBeGreaterThan(0);
-        expect(lv.shop.some((i) => i.id === pass.unlock), 'he is hired in the shop').toBe(true);
-        expect(existsSync('public/assets/sous-chef.png')).toBe(true);
+      it('a kitchen with a back room has a place, a sheet and a shop item for every helper, and work for each', () => {
+        const pass = lv.stations.find((s) => s.kind === 'back-room' && s.helpers);
+        expect(Boolean(pass)).toBe(Boolean(lv.helpers));
+        if (!pass?.helpers || !lv.helpers) return;
+        const orders = lv.shifts.flatMap((s) => s.orders);
+        for (const place of pass.helpers) {
+          const h = lv.helpers[place.id];
+          expect(h, place.id).toBeDefined();
+          expect(lv.shop.some((i) => i.id === place.id), `${place.id} is hired in the shop`).toBe(true);
+          expect(existsSync(`public/assets/${place.id}.png`), `${place.id}.png`).toBe(true);
+          // there is something for him to do in this kitchen
+          if (h!.role === 'cook') expect(orders.some((o) => o.more)).toBe(true);
+          if (h!.role === 'find') expect(orders.some((o) => o.recall)).toBe(true);
+          if (h!.role === 'plan') expect(orders.some((o) => o.dish && lv.recipes[o.dish]?.hidden)).toBe(true);
+        }
         expect(existsSync('public/assets/items/tray.png')).toBe(true);
-        // somebody orders a banquet: that is what he is for
-        expect(lv.shifts.some((s) => s.orders.some((o) => o.more))).toBe(true);
       });
 
-      it('every shop item has a card and an icon, and a place in the kitchen that uses it', () => {
+      it('what has to be looked up can be looked up: an archive, an answer for every recall, no card for a dish off the menu', () => {
+        const orders = lv.shifts.flatMap((s) => s.orders);
+        const lookups = orders.some((o) => o.recall || (o.dish && lv.recipes[o.dish]?.hidden));
+        expect(lv.stations.some((s) => s.kind === 'archive')).toBe(lookups);
+        for (const o of orders.filter((o) => o.recall)) {
+          expect(o.vague, o.customer).toBe(true);
+          expect(o.clarified?.dish, o.customer).toBeDefined();
+        }
+        for (const [id, r] of Object.entries(lv.recipes)) if (r.hidden) expect(r.cardSec, id).toBeUndefined();
+      });
+
+      it('every shop item has an icon and does something: a tool with its card and place, an upgrade, a look', () => {
         const slot = lv.stations.find((s) => s.kind === 'upgrade-slot');
+        const effects = JSON.parse(readFileSync('content/upgrades.json', 'utf8')) as Record<string, unknown>;
+        const looks = JSON.parse(readFileSync('content/looks.json', 'utf8')) as { colors: { id: string }[]; hats: { id: string }[] };
         for (const item of lv.shop) {
-          expect(existsSync(`content/cards/${item.card}.md`), item.card).toBe(true);
           expect(existsSync(`public/assets/ui/${item.id}.svg`), item.id).toBe(true);
-          const used = slot?.tools?.some((t) => t.id === item.id) || lv.stations.some((s) => s.unlock === item.id);
+          if (item.card) expect(existsSync(`content/cards/${item.card}.md`), item.card).toBe(true);
+          if (item.kind === 'kitchen') {
+            expect(effects[item.id], item.id).toBeDefined();
+            continue;
+          }
+          if (item.kind === 'look') {
+            const id = item.id.replace(/^look-/, '');
+            expect([...looks.colors, ...looks.hats].some((l) => l.id === id), item.id).toBe(true);
+            continue;
+          }
+          expect(item.card, `${item.id}: a Claude tool explains itself`).toBeDefined();
+          const used =
+            slot?.tools?.some((t) => t.id === item.id) || lv.stations.some((s) => s.unlock === item.id || s.helpers?.some((h) => h.id === item.id));
           expect(used, item.id).toBe(true);
         }
       });

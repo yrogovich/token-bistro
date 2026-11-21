@@ -3,6 +3,14 @@ import { listLevels } from '@/content/loadLevel';
 import { builtShifts, roadShifts } from '@/content/map';
 import { nextShift, parseShiftKey } from '@/rules/progress';
 import { loadSave } from '@/save/save';
+import { lookDefs } from '@/content/extras';
+import { wearable } from '@/rules/looks';
+import { applyLook, CHEF_FRAME, hatSheet, hatSheetUrl } from '../look';
+import { openStart } from '../start';
+import { setLang } from '@/i18n/i18n';
+import { audio } from '@/audio/audio';
+
+export { CHEF_FRAME };
 
 /** Sprites exported from the design canvas into public/assets (see docs/art.md). */
 export const ITEM_SPRITES = [
@@ -17,35 +25,20 @@ export const ITEM_SPRITES = [
   'lettuce', 'mushroom', 'crepe', 'cheese',
   'lettuce_cut', 'mushroom_cut', 'cheese_cut', 'plate_crepe', 'crepe_cheese', 'crepe_cheese_bare', 'crepe_mushroom',
   'crepe_mushroom_bare', 'crepe_full', 'salad_green', 'cheese_plate', 'salad_cheese', 'soup_mushroom',
-  // the restaurant (level 3): its signature dish and the sous-chef's tray under a cloche
-  'caprese', 'tray',
+  // the restaurant (level 3): its signature dish, the master's tray under a cloche, the dish off the menu and its recipe page
+  'caprese', 'tray', 'salad_chef', 'recipe_page',
 ] as const;
 
-/** Tools from the shop (icons of the Shop board, tools/build-icons.mjs). */
-export const TOOL_SPRITES = ['broom', 'note'] as const;
-
-/** Chef sheet: 48×42 art px at 3× = 144×126 per frame, 4 frames per row. */
-export const CHEF_FRAME = { width: 144, height: 126 };
-
-/** row in the sheet, seconds per loop, loops forever? */
-const CHEF_ANIMS: Record<string, { row: number; sec: number; loop: boolean }> = {
-  idle: { row: 0, sec: 1.6, loop: true },
-  run_down: { row: 1, sec: 0.48, loop: true },
-  run_right: { row: 2, sec: 0.48, loop: true },
-  run_left: { row: 3, sec: 0.48, loop: true },
-  run_up: { row: 4, sec: 0.48, loop: true },
-  carry: { row: 5, sec: 0.56, loop: true },
-  tips: { row: 6, sec: 0.9, loop: false },
-  overloaded: { row: 7, sec: 1.3, loop: true },
-  chop: { row: 8, sec: 0.5, loop: true },
-  wash: { row: 9, sec: 0.6, loop: true },
-};
+/** Tools from the shop standing in the kitchen (icons of the Shop and Items boards, tools/build-icons.mjs). */
+export const TOOL_SPRITES = ['broom', 'note', 'dishwasher'] as const;
 
 /**
- * The sous-chef (Мастер на все руки of the SousChefs board): 40×38 art px at 3× = 120×114 per
- * frame. Rows: idle, run, work, coming back with the plate. His body is centred on art x=13.
+ * The helpers of the back room (the SousChefs board): the master (sous-chef.png), the scout, the
+ * planner. 40×38 art px at 3× = 120×114 per frame. Rows: idle, run, work, coming back with the
+ * plate. The body is centred on art x=13. Sheet keys are the shop ids that hire them.
  */
 export const SOUS_FRAME = { width: 120, height: 114, originX: 13 / 40 };
+export const HELPER_SHEETS = ['sous-chef', 'scout', 'planner'] as const;
 const SOUS_ANIMS: Record<string, { row: number; sec: number; loop: boolean }> = {
   idle: { row: 0, sec: 1.6, loop: true },
   run: { row: 1, sec: 0.44, loop: true },
@@ -95,9 +88,10 @@ export class BootScene extends Phaser.Scene {
       this.load.image(level.background, `assets/${level.background}.png`);
       this.load.image(level.windowFront.image, `assets/${level.windowFront.image}.png`);
     }
-    this.load.spritesheet('chef', 'assets/chef.png', { frameWidth: CHEF_FRAME.width, frameHeight: CHEF_FRAME.height });
+    // one sheet per hat; the 'chef' texture is painted from the one he wears (../look.ts)
+    for (const h of lookDefs.hats) this.load.image(hatSheet(h.id), hatSheetUrl(h.id));
     this.load.image('slot-ghost', 'assets/slot-ghost.png');
-    this.load.spritesheet('sous-chef', 'assets/sous-chef.png', { frameWidth: SOUS_FRAME.width, frameHeight: SOUS_FRAME.height });
+    for (const id of HELPER_SHEETS) this.load.spritesheet(id, `assets/${id}.png`, { frameWidth: SOUS_FRAME.width, frameHeight: SOUS_FRAME.height });
     for (const [name, c] of Object.entries(CUSTOMERS)) {
       this.load.spritesheet(`customer-${name}`, `assets/customers/${name}.png`, {
         frameWidth: c.width ?? CUSTOMER_FRAME.width,
@@ -112,25 +106,23 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    // frameTotal counts the sheet's frames plus the whole-image "__BASE" frame
-    const chefFrames = this.textures.get('chef').frameTotal - 1;
-    for (const [key, a] of Object.entries(CHEF_ANIMS)) {
-      // a state drawn on the canvas but not exported into the sheet yet is skipped
-      if (a.row * 4 + 3 >= chefFrames) continue;
-      this.anims.create({
-        key,
-        frames: this.anims.generateFrameNumbers('chef', { start: a.row * 4, end: a.row * 4 + 3 }),
-        duration: a.sec * 1000,
-        repeat: a.loop ? -1 : 0,
-      });
+    const save = loadSave();
+    setLang(save.settings.lang);
+    applyLook(this, wearable(lookDefs, save.purchases, save.look));
+    // the first time: language, the chef, the backstory, then the first shift
+    if (!save.started) {
+      audio.music('title');
+      return openStart(this);
     }
-    for (const [state, a] of Object.entries(SOUS_ANIMS)) {
-      this.anims.create({
-        key: `sous-${state}`,
-        frames: this.anims.generateFrameNumbers('sous-chef', { start: a.row * 4, end: a.row * 4 + 3 }),
-        duration: a.sec * 1000,
-        repeat: a.loop ? -1 : 0,
-      });
+    for (const id of HELPER_SHEETS) {
+      for (const [state, a] of Object.entries(SOUS_ANIMS)) {
+        this.anims.create({
+          key: `${id}-${state}`,
+          frames: this.anims.generateFrameNumbers(id, { start: a.row * 4, end: a.row * 4 + 3 }),
+          duration: a.sec * 1000,
+          repeat: a.loop ? -1 : 0,
+        });
+      }
     }
     for (const [name, c] of Object.entries(CUSTOMERS)) {
       const rows: [string, number][] = [['walk', 0.5], ['wait', c.waitSec], ['happy', 0.8], ['angry', 0.6]];

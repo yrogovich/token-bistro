@@ -1,4 +1,5 @@
 import type { Level, Point } from '@/content/schema';
+import { t } from '@/i18n/i18n';
 import type { StripPart } from '@/rules/recipes';
 import type { TableStatus } from '@/rules/table';
 import { stripHtml } from './recipe';
@@ -32,8 +33,10 @@ export interface TicketView {
   recipe?: StripPart[] | null;
   /** a banquet: every dish on the ticket (sprite names), the ones already served marked done */
   banquet?: { sprite: string; done: boolean }[];
-  /** the ticket is with the sous-chef in the back room */
+  /** the ticket is with a helper in the back room */
   withSous?: boolean;
+  /** what has to be found out first, stamped across the ticket */
+  stamp?: string;
 }
 
 function el(tag: string, className: string, html = ''): HTMLElement {
@@ -75,14 +78,14 @@ export class Hud {
       el(
         'div',
         'hud-level',
-        `<div class="num">УРОВЕНЬ ${level.number}${opts.shift ? ` · СМЕНА ${opts.shift.n}/${opts.shift.of}` : ''}</div><div class="title">${level.title}</div>` +
-          (opts.shift ? `<div class="sub">${opts.shift.title}</div>` : level.subtitle ? `<div class="sub">${level.subtitle}</div>` : ''),
+        `<div class="num">${t('УРОВЕНЬ {n}', { n: level.number })}${opts.shift ? ` · ${t('СМЕНА {n}/{of}', { n: opts.shift.n, of: opts.shift.of })}` : ''}</div><div class="title">${t(level.title)}</div>` +
+          (opts.shift ? `<div class="sub">${t(opts.shift.title)}</div>` : level.subtitle ? `<div class="sub">${t(level.subtitle)}</div>` : ''),
       ),
     );
 
     for (const s of level.stations) {
       if (s.label) {
-        const label = el('div', `hud-label${s.label.small ? ' small' : ''}`, opts.labels?.[s.id] ?? s.label.text);
+        const label = el('div', `hud-label${s.label.small ? ' small' : ''}`, opts.labels?.[s.id] ?? t(s.label.text));
         label.style.left = `${s.label.x}px`;
         label.style.top = `${s.label.y}px`;
         this.root.append(label);
@@ -90,7 +93,7 @@ export class Hud {
       }
       if (s.kind === 'table' && s.meter) {
         const segs = Array.from({ length: level.table.capacity }, () => '<div class="seg"></div>').join('');
-        this.meter = el('div', 'hud-meter', `<span>СТОЛ</span><div class="segs">${segs}</div><span class="count"></span>`);
+        this.meter = el('div', 'hud-meter', `<span>${t('СТОЛ')}</span><div class="segs">${segs}</div><span class="count"></span>`);
         this.meter.style.left = `${s.meter.x}px`;
         this.meter.style.top = `${s.meter.y}px`;
         this.root.append(this.meter);
@@ -103,10 +106,10 @@ export class Hud {
     const keys = el(
       'div',
       'hud-keys',
-      '<span><kbd>WASD</kbd>бег</span><span><kbd>E</kbd>взять / положить</span><span><kbd>ESC</kbd>пауза</span>',
+      `<span><kbd>WASD</kbd>${t('бег')}</span><span><kbd>E</kbd>${t('взять / положить')}</span><span><kbd>ESC</kbd>${t('пауза')}</span>`,
     );
     const boxes = Array.from({ length: level.timer.failAtUnhappy }, () => '<div class="box"></div>').join('');
-    const unhappy = el('div', 'hud-plate hud-unhappy', `<span>Недовольные</span><div class="boxes">${boxes}</div><span class="px"></span>`);
+    const unhappy = el('div', 'hud-plate hud-unhappy', `<span>${t('Недовольные')}</span><div class="boxes">${boxes}</div><span class="px"></span>`);
     bottom.append(coins, keys, unhappy);
     this.root.append(bottom);
     this.coins = coins;
@@ -152,8 +155,8 @@ export class Hud {
         .map((view) => {
           const read = !view.unread || view.withSous;
           const body = read
-            ? `<div class="fields">${field('КТО', view.who)}${field('ЧТО', view.what)}${field('КАК', view.how)}</div>`
-            : `<div class="unread">${view.forgotten ? 'Шеф забыл заказ. Перечитай билет у окна.' : 'Новый заказ. Прочитай билет у окна.'}</div>`;
+            ? `<div class="fields">${field(t('КТО'), view.who === null ? null : t(view.who))}${field(t('ЧТО'), t(view.what))}${field(t('КАК'), view.how === null ? null : t(view.how))}</div>`
+            : `<div class="unread">${view.forgotten ? t('Шеф забыл заказ. Перечитай билет у окна.') : t('Новый заказ. Прочитай билет у окна.')}</div>`;
           return (
             `<div class="hud-ticket${view.vague && read ? ' vague' : ''}" data-order="${view.id}">` +
             '<div class="patience"><div class="bar"></div></div>' +
@@ -164,8 +167,13 @@ export class Hud {
             (view.banquet && read
               ? `<div class="banquet">${view.banquet.map((d) => `<img class="${d.done ? 'done' : ''}" src="assets/items/${d.sprite}.png" alt="">`).join('')}</div>`
               : '') +
-            (view.vague && read ? '<div class="stamp">РАСПЛЫВЧАТО</div>' : '') +
-            (view.withSous ? '<div class="stamp sous">У СУ-ШЕФА</div>' : '') +
+            (view.withSous
+              ? `<div class="stamp sous">${t('У СУ-ШЕФА')}</div>`
+              : view.stamp && read
+                ? `<div class="stamp">${view.stamp}</div>`
+                : view.vague && read
+                  ? `<div class="stamp">${t('РАСПЛЫВЧАТО')}</div>`
+                  : '') +
             '</div>'
           );
         })

@@ -25,7 +25,8 @@ import {
   type KitchenState,
 } from '@/rules/kitchen';
 import { arrive, currentOrder, expectedDish, expireOrder, isShiftOver, openOrders, remembers, startShift, unhappyCount, useOrderWindow, wantedDishes, type ShiftState } from '@/rules/orders';
-import { FREE, tickSous, useBackRoom, type SousState } from '@/rules/sous';
+import { FREE, tickCrew, useBackRoom, type Crew, type HelperConfig } from '@/rules/sous';
+import { useArchive } from '@/rules/research';
 import { used } from '@/rules/table';
 
 const read = (id: string) => LevelSchema.parse(JSON.parse(readFileSync(`content/levels/${id}.json`, 'utf8')));
@@ -50,12 +51,18 @@ const { level, cfg } = KIT1;
 interface Game {
   k: KitchenState;
   s: ShiftState;
-  /** the sous-chef, in a kitchen that has one */
-  sous?: SousState;
+  /** the helpers of the back room, in a kitchen that has them */
+  crew?: Crew;
 }
-const start = (shift = 1, kit: Kit = KIT1): Game => ({ k: createKitchen(kit.cfg), s: startShift(toOrderDefs(kit.level, shift)), sous: FREE });
-const hint = (g: Game, tools: string[] = [], kit: Kit = KIT1) =>
-  nextStep(g.k, g.s, kit.cfg, { customerWaiting: true, tools, sous: tools.includes('sous-chef') ? (g.sous ?? FREE) : undefined });
+const start = (shift = 1, kit: Kit = KIT1): Game => ({ k: createKitchen(kit.cfg), s: startShift(toOrderDefs(kit.level, shift)), crew: {} });
+/** The helpers among the tools bought, with what each does. */
+const hiredOf = (tools: string[], kit: Kit): Record<string, HelperConfig> =>
+  Object.fromEntries(Object.entries(kit.level.helpers ?? {}).filter(([id]) => tools.includes(id)));
+const hint = (g: Game, tools: string[] = [], kit: Kit = KIT1) => {
+  const helpers = hiredOf(tools, kit);
+  const crew = Object.fromEntries(Object.keys(helpers).map((id) => [id, g.crew?.[id] ?? FREE]));
+  return nextStep(g.k, g.s, kit.cfg, { customerWaiting: true, tools, helpers, crew });
+};
 /** Seconds of the sous-chef's work that pass with every press of E in the playthroughs. */
 const SEC_PER_PRESS = 1.5;
 const step = (h: Hint) => `${h.station}:${h.action}`;
@@ -90,8 +97,12 @@ function follow(g: Game, h: Hint, kit: Kit = KIT1): Game {
     case 'tool':
       return { ...g, k: h.tool === 'broom' ? useBroom(g.k).state : useNote(g.k, openOrders(g.s).map((o) => o.id)).state };
     case 'back-room': {
-      const r = useBackRoom(g.k, g.s, g.sous ?? FREE, kit.level.sous!);
-      return { k: r.kitchen, s: r.shift, sous: r.sous };
+      const r = useBackRoom(g.k, g.s, g.crew ?? {}, h.helper!, kit.level.helpers ?? {}, cfg.recipes);
+      return { k: r.kitchen, s: r.shift, crew: r.crew };
+    }
+    case 'archive': {
+      const r = useArchive(g.k, g.s, cfg.recipes);
+      return { ...g, k: r.kitchen, s: r.shift };
     }
   }
 }
@@ -101,12 +112,12 @@ function advance(g: Game, tools: string[] = [], trail?: Hint[], kit: Kit = KIT1)
   const h = hint(g, tools, kit);
   if (!h) {
     // the only time there is nothing to do is while the pot is on, or the sous-chef is busy
-    const working = g.sous?.status === 'working';
+    const working = Object.values(g.crew ?? {}).some((x) => x.status === 'working');
     expect(working || g.k.burners.some((b) => b && b.remainingSec > 0)).toBe(true);
-    return { ...g, k: tickKitchen(g.k, 10), sous: g.sous && tickSous(g.sous, 10) };
+    return { ...g, k: tickKitchen(g.k, 10), crew: tickCrew(g.crew ?? {}, 10) };
   }
   const next = follow(g, h, kit);
-  if (next.sous) next.sous = tickSous(next.sous, SEC_PER_PRESS);
+  next.crew = tickCrew(next.crew ?? {}, SEC_PER_PRESS);
   expect(next, `hint ${JSON.stringify(h)} changed nothing`).not.toEqual(g);
   expect(plateCount(next.k), `a plate got lost at ${JSON.stringify(h)}`).toBe(kit.level.plates.count);
   trail?.push(h);
@@ -384,7 +395,8 @@ describe('level 3, the restaurant: banquets and the sous-chef', () => {
   const SETS: [string, string[]][] = [
     ['by hand', []],
     ['with the cards', ['broom', 'note', 'recipes']],
-    ['with the sous-chef', ['note', 'recipes', 'sous-chef']],
+    ['with the master', ['note', 'recipes', 'sous-chef']],
+    ['with all three helpers', ['note', 'recipes', 'sous-chef', 'scout', 'planner']],
   ];
   for (const shift of [1, 2, 3]) {
     for (const [name, tools] of SETS) {
@@ -393,7 +405,8 @@ describe('level 3, the restaurant: banquets and the sous-chef', () => {
           const { g, trail } = playByHints(tools, queued, shift, KIT3);
           expect(isShiftOver(g.s)).toBe(true);
           expect(unhappyCount(g.s)).toBe(0);
-          expect(trail.some((h) => h.station === 'back-room')).toBe(tools.includes('sous-chef'));
+          const banquets = KIT3.level.shifts[shift - 1]!.orders.some((o) => o.more);
+          expect(trail.some((h) => h.station === 'back-room')).toBe(tools.includes('sous-chef') && banquets);
         });
       }
     }
@@ -404,7 +417,7 @@ describe('level 3, the restaurant: banquets and the sous-chef', () => {
     const trail: Hint[] = [];
     const tools = ['sous-chef'];
     g = { ...g, s: arrive(g.s) };
-    while (!trail.some((h) => h.action === 'take-tray')) g = advance(g, tools, trail, KIT3);
+    while (!trail.some((h) => h.action === 'take-back')) g = advance(g, tools, trail, KIT3);
     const steps = trail.map(step);
     const read = steps.indexOf('window:read', steps.indexOf('window:read') + 1);
     expect(steps.slice(read, read + 3)).toEqual(['window:read', 'table:take-ticket', 'back-room:hand-over']);
@@ -428,10 +441,28 @@ describe('level 3, the restaurant: banquets and the sous-chef', () => {
     expect(bySous).toBe(1);
   });
 
-  it('the sous-chef is not worth it for one salad: the hints never send him a single dish', () => {
+  it('the master is not worth it for one dish: the hints only send him banquets', () => {
     const { trail } = playByHints(['sous-chef'], true, 3, KIT3);
     const handed = trail.filter((h) => h.action === 'hand-over').length;
     const banquets = KIT3.level.shifts[2]!.orders.filter((o) => o.more).length;
     expect(handed).toBe(banquets);
+  });
+
+  it('each job goes to its helper: banquets to the master, "the same as last time" to the scout, the dish off the menu to the planner', () => {
+    const { trail } = playByHints(['sous-chef', 'scout', 'planner'], true, 3, KIT3);
+    const to = (id: string) => trail.filter((h) => h.action === 'hand-over' && h.helper === id).length;
+    const orders = KIT3.level.shifts[2]!.orders;
+    expect(to('sous-chef')).toBe(orders.filter((o) => o.more).length);
+    expect(to('scout')).toBe(orders.filter((o) => o.recall).length);
+    expect(to('planner')).toBe(orders.filter((o) => o.dish && KIT3.level.recipes[o.dish]?.hidden).length);
+    // nothing is read by hand
+    expect(trail.some((h) => h.station === 'archive')).toBe(false);
+  });
+
+  it('without the scout and the planner the chef reads the archive himself', () => {
+    const { trail } = playByHints(['sous-chef'], true, 3, KIT3);
+    const orders = KIT3.level.shifts[2]!.orders;
+    const lookups = orders.filter((o) => o.recall || (o.dish && KIT3.level.recipes[o.dish]?.hidden)).length;
+    expect(trail.filter((h) => h.station === 'archive').length).toBe(lookups);
   });
 });

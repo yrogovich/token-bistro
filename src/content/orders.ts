@@ -18,6 +18,7 @@ export function toOrderDefs(level: Level, n = 1): OrderDef[] {
       acceptAnyChance: o.acceptAnyChance,
       clarifiedDish: o.clarified?.dish,
       ...(o.more ? { more: o.more } : {}),
+      ...(o.recall ? { recall: true } : {}),
     }));
 }
 

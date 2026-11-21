@@ -18,6 +18,9 @@ import { clear, compact, type Slot, type TableConfig, type TableState } from './
  *
  * A recipe card (`cardSec`) is the same route written down once: taken from the shelf and put
  * on the table, it turns the whole route into one press with a clean plate in hand.
+ *
+ * A dish that is not on the menu (`hidden`) can only be made while its recipe lies on the table:
+ * read in the archive, or brought by the planner. Without it the chef does not know the way.
  */
 
 export type Item = Slot;
@@ -35,6 +38,8 @@ export interface Recipe {
   cookSec?: number;
   /** there is a recipe card for this dish: seconds the chef needs to make it by the card */
   cardSec?: number;
+  /** not on the menu: made only while its recipe (a `recipe` item) lies on the table */
+  hidden?: boolean;
 }
 
 export interface KitchenConfig {
@@ -122,6 +127,18 @@ export function createKitchen(cfg: KitchenConfig): KitchenState {
   };
 }
 
+/** Dishes off the menu whose recipe lies on the table right now. */
+export function knownRecipes(state: KitchenState): string[] {
+  return state.cells.filter((c): c is Item => c?.kind === 'recipe').map((c) => c.ref);
+}
+
+/** The recipes the chef can follow right now: the menu, and the dishes off it whose recipe is on the table. */
+export function withKnown(cfg: KitchenConfig, state: KitchenState): KitchenConfig {
+  if (!Object.values(cfg.recipes).some((r) => r.hidden)) return cfg;
+  const known = knownRecipes(state);
+  return { ...cfg, recipes: Object.fromEntries(Object.entries(cfg.recipes).filter(([id, r]) => !r.hidden || known.includes(id))) };
+}
+
 export function tableOf(state: KitchenState): TableState {
   return { slots: state.cells.filter((c): c is Item => c !== null) };
 }
@@ -193,8 +210,9 @@ export function usePantry(state: KitchenState, item: string): Result {
  * - empty hands + anything else     -> pick it up
  * - anything else in hand           -> put it down; refused when the table is full
  */
-export function useTable(state: KitchenState, cfg: KitchenConfig, slot: number): Result {
+export function useTable(state: KitchenState, all: KitchenConfig, slot: number): Result {
   if (slot < 0 || slot >= state.cells.length) return { state, event: NONE };
+  const cfg = withKnown(all, state);
   const cell = state.cells[slot] ?? null;
   const hand = state.hand;
 
@@ -337,7 +355,8 @@ export function returnCards(state: KitchenState, needed: string[]): KitchenState
  * Stove. Chopped product goes into a pot; a finished pot is served onto a clean plate.
  * Pots do not occupy the table.
  */
-export function useStove(state: KitchenState, cfg: KitchenConfig, burner: number): Result {
+export function useStove(state: KitchenState, all: KitchenConfig, burner: number): Result {
+  const cfg = withKnown(all, state);
   const hand = state.hand;
   const order = [burner, ...state.burners.map((_, i) => i).filter((i) => i !== burner)];
   const ready = order.find((i) => {
@@ -381,7 +400,8 @@ export function useStove(state: KitchenState, cfg: KitchenConfig, burner: number
  *          what goes onto a plate can be plated right there (chopped product -> dish, bread -> plate with bread)
  * - basin: a dirty plate in hand goes in; empty hands wash one (scene waits, then calls finishWash)
  */
-export function useSink(state: KitchenState, cfg: KitchenConfig, spot: 'rack' | 'basin'): Result {
+export function useSink(state: KitchenState, all: KitchenConfig, spot: 'rack' | 'basin'): Result {
+  const cfg = withKnown(all, state);
   const { hand, plates } = state;
 
   if (spot === 'rack') {
@@ -466,7 +486,7 @@ export function useBroom(state: KitchenState): Result {
  * open (`activeOrders`), so the chef does not have to read their tickets again.
  */
 export function useNote(state: KitchenState, activeOrders: string[]): Result {
-  if (!state.cells.some((c) => c !== null && c.kind !== 'rules' && c.kind !== 'note' && !staysOnTable(c))) return { state, event: NONE };
+  if (!state.cells.some((c) => c !== null && c.kind !== 'rules' && c.kind !== 'note' && c.kind !== 'recipe' && !staysOnTable(c))) return { state, event: NONE };
   const { cells, count } = tidy(state, (table) => ({
     slots: compact(table).slots.map((s) =>
       s.kind === 'note' ? { ...s, ref: s.ref.split(',').filter((id) => activeOrders.includes(id)).join(',') } : s,

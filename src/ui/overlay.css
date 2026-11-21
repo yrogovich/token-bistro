@@ -307,6 +307,51 @@
   gap: 8px;
 }
 
+/* the shelves of the shop */
+.shop-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.shop-tab {
+  font: inherit;
+  font-size: 17px;
+  padding: 4px 14px;
+  background: var(--sand);
+  color: var(--wood-dark);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+
+.shop-tab.on {
+  background: var(--cream);
+  font-weight: 700;
+  box-shadow: inset 0 -4px 0 var(--yellow);
+}
+
+/* something on that shelf can still be bought */
+.shop-tab.new::after {
+  content: ' •';
+  color: var(--red);
+}
+
+/* what is already in the kitchen: one row of icons above the cards */
+.shop-owned {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  background: var(--sand);
+  border: 3px solid var(--ink);
+  font-size: 16px;
+  color: var(--wood-dark);
+}
+
+.shop-owned img {
+  width: 32px;
+  height: 32px;
+}
+
 .shop-list.many .shop-item {
   padding: 8px 12px;
 }
@@ -695,6 +740,266 @@
 
 .map-back:hover,
 .map-back:focus-visible {
+  background: var(--gold);
+  outline: none;
+}
+
+/* ---------- the way in: language, wardrobe, intro captions ---------- */
+.start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.start-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  filter: brightness(0.55);
+}
+
+.start-box,
+.wardrobe {
+  position: relative;
+  background: var(--wood);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 4px 0 var(--wood-light), 0 6px 0 var(--ink);
+  color: var(--cream);
+  padding: 26px 30px;
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.start-logo {
+  font-family: var(--font-pixel);
+  font-size: 40px;
+  color: var(--gold);
+  text-shadow: 0 4px 0 var(--ink);
+}
+
+.start-sub {
+  font-size: 20px;
+}
+
+.start-langs {
+  display: flex;
+  gap: 14px;
+}
+
+.start-lang {
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  min-width: 170px;
+  padding: 12px 18px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  cursor: pointer;
+}
+
+.start-lang.on {
+  box-shadow: 0 5px 0 var(--ink), inset 0 -6px 0 var(--yellow);
+}
+
+.start-lang:hover,
+.start-lang:focus-visible {
+  background: var(--gold);
+  outline: none;
+}
+
+.start-note {
+  font-size: 13px;
+  color: var(--sand);
+  max-width: 620px;
+  text-align: center;
+}
+
+.wardrobe {
+  width: 860px;
+  box-sizing: border-box;
+  justify-items: stretch;
+}
+
+.wardrobe .h {
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.wardrobe-body {
+  display: flex;
+  gap: 26px;
+  align-items: center;
+}
+
+/* the chef's idle row at 2× of the sheet (144×126 per frame at 3×): 4 frames, 1.6 s */
+.chef-preview {
+  width: 288px;
+  height: 252px;
+  flex-shrink: 0;
+  background-color: var(--sand);
+  background-size: 1152px 2520px;
+  background-repeat: no-repeat;
+  border: 4px solid var(--ink);
+  image-rendering: pixelated;
+  animation: chef-idle 1.6s steps(4) infinite;
+}
+
+@keyframes chef-idle {
+  from { background-position: 0 0; }
+  to { background-position: -1152px 0; }
+}
+
+.wardrobe-choices {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+}
+
+.wardrobe-choices .k {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.chef-name {
+  font: inherit;
+  font-size: 22px;
+  padding: 6px 10px;
+  border: 4px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
+}
+
+.swatches,
+.hats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.swatch {
+  position: relative;
+  width: 62px;
+  height: 70px;
+  padding: 2px;
+  background: var(--sand);
+  border: 4px solid var(--ink);
+  cursor: pointer;
+}
+
+.swatch img {
+  width: 48px;
+  height: 60px;
+}
+
+.swatch.on {
+  background: var(--gold);
+  box-shadow: inset 0 0 0 3px var(--cream);
+}
+
+.swatch.locked {
+  cursor: default;
+  filter: grayscale(0.7) brightness(0.8);
+}
+
+.swatch .lock {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 24px;
+  height: 24px;
+}
+
+.wardrobe-note {
+  font-size: 14px;
+  color: var(--sand);
+}
+
+.wardrobe-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.btn.primary {
+  background: var(--gold);
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--cream);
+  border-color: var(--sand);
+  box-shadow: none;
+}
+
+/* the intro: the scene stays bright, the caption sits over it, clear of the chef */
+#overlay:has(.caption) {
+  background: transparent;
+}
+
+.caption {
+  position: absolute;
+  left: 40px;
+  width: 760px;
+  top: 30px;
+  background: rgba(18, 10, 7, 0.88);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 0 0 3px var(--wood-light);
+  color: var(--cream);
+  padding: 18px 22px;
+  display: grid;
+  gap: 12px;
+}
+
+.caption-text {
+  font-size: 26px;
+  line-height: 1.3;
+  min-height: 68px;
+}
+
+.caption-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.caption-step {
+  margin-right: auto;
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  color: var(--sand);
+}
+
+/* the map's corner: the wardrobe and the language */
+.map-corner {
+  position: absolute;
+  right: 24px;
+  bottom: 20px;
+  display: flex;
+  gap: 10px;
+}
+
+.map-tool {
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 8px 14px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+  cursor: pointer;
+}
+
+.map-tool:hover,
+.map-tool:focus-visible {
   background: var(--gold);
   outline: none;
 }

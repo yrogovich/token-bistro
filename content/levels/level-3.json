@@ -8,6 +8,7 @@
     "height": 800
   },
   "background": "resto-bg",
+  "music": "restaurant",
   "windowFront": {
     "image": "resto-window",
     "x": 30,
@@ -20,7 +21,7 @@
     "h": 406
   },
   "orderBoard": {
-    "x": 598,
+    "x": 760,
     "y": 187,
     "w": 120,
     "h": 63
@@ -62,114 +63,144 @@
     "latePenalty": 5,
     "startingWallet": 0
   },
-  "sous": {
-    "price": 25,
-    "startSec": 4,
-    "secPerDish": 8
+  "helpers": {
+    "sous-chef": {
+      "role": "cook",
+      "name": "Мастер",
+      "price": 25,
+      "startSec": 4,
+      "secPerDish": 8
+    },
+    "scout": {
+      "role": "find",
+      "name": "Разведчик",
+      "price": 10,
+      "startSec": 6
+    },
+    "planner": {
+      "role": "plan",
+      "name": "Планировщик",
+      "price": 15,
+      "startSec": 8
+    }
   },
   "stations": [
     {
       "id": "window",
       "kind": "window",
       "rect": {
-        "x": 290,
+        "x": 464,
         "y": 250,
         "w": 280,
         "h": 50
       },
       "customer": {
-        "x": 386,
+        "x": 560,
         "y": 271,
-        "second": 474,
-        "enterFrom": 260,
-        "exitTo": 600
+        "second": 648,
+        "enterFrom": 434,
+        "exitTo": 774
       },
       "slots": [
         {
-          "x": 390,
+          "x": 564,
           "y": 262
         },
         {
-          "x": 542,
+          "x": 716,
           "y": 250
         }
       ],
       "label": {
         "text": "Окно: заказ и выдача",
-        "x": 350,
+        "x": 524,
         "y": 300
       }
     },
     {
       "id": "back-room",
       "kind": "back-room",
-      "unlock": "sous-chef",
       "rect": {
         "x": 37,
         "y": 250,
-        "w": 240,
+        "w": 408,
         "h": 50
       },
-      "slots": [
-        {
-          "x": 103,
-          "y": 262
-        }
-      ],
-      "sous": {
-        "x": 193,
-        "y": 277,
-        "desk": [
-          {
-            "x": 67,
-            "y": 219
-          },
-          {
-            "x": 91,
-            "y": 219
-          },
-          {
-            "x": 115,
-            "y": 219
-          },
-          {
-            "x": 139,
-            "y": 219
-          }
-        ]
-      },
       "label": {
-        "text": "Окно су-шефа",
-        "x": 80,
+        "text": "Задняя комната",
+        "x": 170,
         "y": 300,
         "small": true
-      }
+      },
+      "helpers": [
+        {
+          "id": "sous-chef",
+          "x": 187,
+          "y": 277,
+          "spot": {
+            "x": 103,
+            "y": 262
+          }
+        },
+        {
+          "id": "planner",
+          "x": 271,
+          "y": 277,
+          "spot": {
+            "x": 271,
+            "y": 262
+          }
+        },
+        {
+          "id": "scout",
+          "x": 367,
+          "y": 277,
+          "spot": {
+            "x": 367,
+            "y": 262
+          }
+        }
+      ],
+      "desk": [
+        {
+          "x": 67,
+          "y": 219
+        },
+        {
+          "x": 91,
+          "y": 219
+        },
+        {
+          "x": 115,
+          "y": 219
+        }
+      ]
     },
     {
       "id": "shelf",
       "kind": "shelf",
       "rect": {
-        "x": 742,
+        "x": 895,
         "y": 250,
-        "w": 168,
+        "w": 156,
         "h": 50
       },
       "unlock": "recipes",
       "cards": [
         {
           "dish": "salad-cheese",
-          "x": 784,
+          "x": 934,
           "y": 237
         },
         {
           "dish": "caprese",
-          "x": 868,
+          "x": 1012,
           "y": 237
         }
       ],
       "label": {
         "text": "Полка рецептов",
-        "x": 770,
+        "x": 920,
         "y": 300,
         "small": true
       }
@@ -284,25 +315,25 @@
       "id": "stove",
       "kind": "stove",
       "rect": {
-        "x": 925,
+        "x": 1063,
         "y": 250,
         "w": 168,
         "h": 158
       },
       "burners": [
         {
-          "x": 973,
+          "x": 1111,
           "y": 271
         },
         {
-          "x": 1045,
+          "x": 1183,
           "y": 271
         }
       ],
       "cookSec": 10,
       "label": {
         "text": "Плита",
-        "x": 996,
+        "x": 1134,
         "y": 420
       }
     },
@@ -344,9 +375,26 @@
       "label": {
         "text": "Тарелки и мойка",
         "x": 30,
-        "y": 648,
+        "y": 378,
         "small": true
       }
+    },
+    {
+      "id": "archive",
+      "kind": "archive",
+      "rect": {
+        "x": 43,
+        "y": 643,
+        "w": 120,
+        "h": 72
+      },
+      "label": {
+        "text": "Архив: заказы и рецепты",
+        "x": 40,
+        "y": 718,
+        "small": true
+      },
+      "readSec": 12
     },
     {
       "id": "upgrade-slot",
@@ -431,6 +479,16 @@
       "cook": true,
       "chopSec": 2,
       "cookSec": 10
+    },
+    "salad-chef": {
+      "title": "Салат «Набережная»",
+      "sprite": "salad_chef",
+      "chop": "lettuce",
+      "extra": [
+        "tomato"
+      ],
+      "chopSec": 2,
+      "hidden": true
     }
   },
   "shifts": [
@@ -518,13 +576,20 @@
         },
         {
           "tick": 2,
-          "customer": "critic",
-          "dish": "caprese",
-          "vague": false,
-          "patienceSec": 100,
-          "who": "критик, из газеты",
-          "what": "капрезе",
-          "how": "ровно как в меню"
+          "customer": "artist",
+          "dish": null,
+          "vague": true,
+          "recall": true,
+          "acceptAnyChance": 0.3,
+          "patienceSec": 110,
+          "who": "художник, постоянный гость",
+          "what": "как в прошлый раз",
+          "clarified": {
+            "dish": "caprese",
+            "who": "художник, постоянный гость",
+            "what": "капрезе",
+            "how": "как в прошлый раз"
+          }
         },
         {
           "tick": 3,
@@ -538,6 +603,16 @@
         },
         {
           "tick": 4,
+          "customer": "critic",
+          "dish": "salad-chef",
+          "vague": false,
+          "patienceSec": 110,
+          "who": "критик, из газеты",
+          "what": "салат «Набережная»",
+          "how": "по старому рецепту"
+        },
+        {
+          "tick": 5,
           "customer": "tourist",
           "dish": "caprese",
           "vague": false,
@@ -551,7 +626,7 @@
           ]
         },
         {
-          "tick": 5,
+          "tick": 6,
           "customer": "kid",
           "dish": "tomato-soup",
           "vague": false,
@@ -559,16 +634,6 @@
           "who": "ребёнок, 6 лет",
           "what": "томатный суп",
           "how": "тёплый, не острый"
-        },
-        {
-          "tick": 6,
-          "customer": "grandma",
-          "dish": "salad-cheese",
-          "vague": false,
-          "patienceSec": 90,
-          "who": "бабушка, с подругой",
-          "what": "салат с сыром",
-          "how": "на двоих"
         }
       ]
     },
@@ -607,6 +672,23 @@
         },
         {
           "tick": 3,
+          "customer": "artist",
+          "dish": null,
+          "vague": true,
+          "recall": true,
+          "acceptAnyChance": 0.3,
+          "patienceSec": 100,
+          "who": "художник, после выставки",
+          "what": "как в прошлый раз",
+          "clarified": {
+            "dish": "salad-cheese",
+            "who": "художник, после выставки",
+            "what": "салат с сыром",
+            "how": "как в прошлый раз"
+          }
+        },
+        {
+          "tick": 4,
           "customer": "hurry",
           "dish": null,
           "vague": true,
@@ -621,24 +703,14 @@
           }
         },
         {
-          "tick": 4,
-          "customer": "artist",
-          "dish": "caprese",
-          "vague": false,
-          "patienceSec": 90,
-          "who": "художник, после выставки",
-          "what": "капрезе",
-          "how": "как вчера"
-        },
-        {
           "tick": 5,
-          "customer": "kid",
-          "dish": "cheese-plate",
+          "customer": "grandma",
+          "dish": "salad-chef",
           "vague": false,
-          "patienceSec": 85,
-          "who": "ребёнок, 6 лет",
-          "what": "сырная тарелка",
-          "how": "маленькую"
+          "patienceSec": 100,
+          "who": "бабушка, годовщина свадьбы",
+          "what": "салат «Набережная»",
+          "how": "как сорок лет назад"
         },
         {
           "tick": 6,
@@ -656,6 +728,33 @@
         },
         {
           "tick": 7,
+          "customer": "kid",
+          "dish": "cheese-plate",
+          "vague": false,
+          "patienceSec": 85,
+          "who": "ребёнок, 6 лет",
+          "what": "сырная тарелка",
+          "how": "маленькую"
+        },
+        {
+          "tick": 8,
+          "customer": "tourist",
+          "dish": null,
+          "vague": true,
+          "recall": true,
+          "acceptAnyChance": 0.3,
+          "patienceSec": 95,
+          "who": "туристка, снова в городе",
+          "what": "как в прошлый раз",
+          "clarified": {
+            "dish": "cheese-plate",
+            "who": "туристка, снова в городе",
+            "what": "сырная тарелка",
+            "how": "как в прошлый раз"
+          }
+        },
+        {
+          "tick": 9,
           "customer": "student",
           "dish": "tomato-salad",
           "vague": false,
@@ -674,7 +773,8 @@
       "price": 40,
       "title": "Метла",
       "command": "/clear",
-      "blurb": "Смахнуть со стола всё. Новый заказ на чистом столе."
+      "blurb": "Смахнуть со стола всё. Новый заказ на чистом столе.",
+      "kind": "tool"
     },
     {
       "id": "note",
@@ -682,7 +782,8 @@
       "price": 60,
       "title": "Записка",
       "command": "/compact",
-      "blurb": "Убрать лишнее, оставив короткую записку о главном."
+      "blurb": "Убрать лишнее, оставив короткую записку о главном.",
+      "kind": "tool"
     },
     {
       "id": "recipes",
@@ -690,15 +791,119 @@
       "price": 100,
       "title": "Карточки рецептов",
       "command": "Skills",
-      "blurb": "Длинное блюдо по карточке с полки: одно нажатие вместо всего пути."
+      "blurb": "Длинное блюдо по карточке с полки: одно нажатие вместо всего пути.",
+      "kind": "tool"
     },
     {
       "id": "sous-chef",
       "card": "subagents",
       "price": 120,
-      "title": "Су-шеф",
+      "title": "Су-шеф: Мастер",
       "command": "Subagents",
-      "blurb": "Большой заказ уходит в заднюю комнату. Обратно одна тарелка."
+      "afterShift": 1,
+      "blurb": "Берёт весь заказ и готовит у себя. Обратно один поднос.",
+      "kind": "tool"
+    },
+    {
+      "id": "scout",
+      "card": "scout",
+      "price": 60,
+      "title": "Су-шеф: Разведчик",
+      "command": "Explore",
+      "afterShift": 2,
+      "blurb": "Ищет «как в прошлый раз» в архиве. Приносит только ответ.",
+      "kind": "tool"
+    },
+    {
+      "id": "planner",
+      "card": "planner",
+      "price": 80,
+      "title": "Су-шеф: Планировщик",
+      "command": "Plan",
+      "afterShift": 2,
+      "blurb": "Разбирает рецепт блюда не из меню. Готовишь ты.",
+      "kind": "tool"
+    },
+    {
+      "id": "knife",
+      "kind": "kitchen",
+      "price": 30,
+      "title": "Острый нож",
+      "blurb": "Режет вдвое быстрее."
+    },
+    {
+      "id": "plate",
+      "kind": "kitchen",
+      "price": 30,
+      "title": "Ещё две тарелки",
+      "blurb": "Реже бегать мыть посуду."
+    },
+    {
+      "id": "shoes",
+      "kind": "kitchen",
+      "price": 50,
+      "title": "Удобные башмаки",
+      "blurb": "Шеф бегает быстрее."
+    },
+    {
+      "id": "pot",
+      "kind": "kitchen",
+      "price": 50,
+      "title": "Мощная конфорка",
+      "blurb": "Суп варится почти вдвое быстрее."
+    },
+    {
+      "id": "dishwasher",
+      "kind": "kitchen",
+      "card": "hooks",
+      "price": 90,
+      "title": "Посудомойка",
+      "command": "Hooks",
+      "blurb": "Сама моет тарелки после клиентов. Настроил один раз."
+    },
+    {
+      "id": "auto-note",
+      "kind": "kitchen",
+      "card": "auto-compact",
+      "price": 80,
+      "title": "Автозаписка",
+      "command": "auto-compact",
+      "blurb": "Стол полон — записка пишется сама. Нужна записка."
+    },
+    {
+      "id": "look-pink",
+      "kind": "look",
+      "price": 25,
+      "title": "Розовый повар",
+      "blurb": "Новый цвет. Надеть — в гардеробе на карте."
+    },
+    {
+      "id": "look-cap",
+      "kind": "look",
+      "price": 30,
+      "title": "Кепка",
+      "blurb": "Новый головной убор. Надеть — в гардеробе на карте."
+    },
+    {
+      "id": "look-chocolate",
+      "kind": "look",
+      "price": 40,
+      "title": "Шоколадный повар",
+      "blurb": "Новый цвет. Надеть — в гардеробе на карте."
+    },
+    {
+      "id": "look-graphite",
+      "kind": "look",
+      "price": 50,
+      "title": "Графитовый повар",
+      "blurb": "Новый цвет. Надеть — в гардеробе на карте."
+    },
+    {
+      "id": "look-tall",
+      "kind": "look",
+      "price": 80,
+      "title": "Колпак мастера",
+      "blurb": "Высокий колпак для настоящего шефа. Надеть — в гардеробе на карте."
     }
   ]
 }

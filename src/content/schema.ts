@@ -14,7 +14,7 @@ export const RectSchema = z.object({
   h: z.number().positive(),
 });
 
-export const StationKind = z.enum(['window', 'pantry', 'table', 'stove', 'trash', 'sink', 'upgrade-slot', 'back-room', 'shelf']);
+export const StationKind = z.enum(['window', 'pantry', 'table', 'stove', 'trash', 'sink', 'upgrade-slot', 'back-room', 'shelf', 'archive']);
 
 export const StationSchema = z.object({
   id: z.string(),
@@ -34,6 +34,8 @@ export const StationSchema = z.object({
   /** stove: centre of each burner */
   burners: z.array(PointSchema).optional(),
   cookSec: z.number().positive().optional(),
+  /** archive: seconds the chef stands leafing through it before he finds what he needs */
+  readSec: z.number().positive().optional(),
   locked: z.boolean().optional(),
   label: z.object({ text: z.string(), x: z.number(), y: z.number(), small: z.boolean().optional() }).optional(),
   /** window: where a customer stands (feet point; `second`: x of the second one) and the x they walk in from / out to */
@@ -44,13 +46,16 @@ export const StationSchema = z.object({
   meter: PointSchema.optional(),
   /** shelf of recipe cards: where each card stands (centre of its sprite) and which dish it is for */
   cards: z.array(z.object({ dish: z.string(), x: z.number(), y: z.number() })).optional(),
-  /** the shop item that has to be bought before the station works (the shelf: the recipe cards; the back room: the sous-chef) */
+  /** the shop item that has to be bought before the station works (the shelf: the recipe cards) */
   unlock: z.string().optional(),
   /**
-   * back room: where the sous-chef stands behind the pass (feet point) and the cells of his own
-   * table, where his mess piles up while he works. The tray he brings out stands at `slots[0]`.
+   * back room: the helpers' places behind the pass, left to right. `id` is the shop item that hires
+   * him (and his entry in the level's `helpers`), `x, y` his feet point, `spot` where what he brings
+   * out stands on the pass.
    */
-  sous: z.object({ x: z.number(), y: z.number(), desk: z.array(PointSchema).min(1) }).optional(),
+  helpers: z.array(z.object({ id: z.string(), x: z.number(), y: z.number(), spot: PointSchema })).optional(),
+  /** back room: the cells of the master's own table, where his mess piles up while he cooks */
+  desk: z.array(PointSchema).optional(),
 });
 
 export const OrderSchema = z.object({
@@ -69,6 +74,8 @@ export const OrderSchema = z.object({
   clarified: z.object({ dish: z.string(), who: z.string(), what: z.string(), how: z.string() }).optional(),
   /** a banquet: more dishes on the same ticket, after `dish` */
   more: z.array(z.string()).min(1).optional(),
+  /** a vague ticket that says "the same as last time": the answer is in the order book, not with the customer */
+  recall: z.boolean().optional(),
 });
 
 export const QueueSchema = z.object({
@@ -86,6 +93,8 @@ export const LevelSchema = z.object({
   stage: z.object({ width: z.number().positive(), height: z.number().positive() }),
   /** texture key of the background image: assets/<background>.png */
   background: z.string(),
+  /** the tune of this kitchen (a track of content/audio/music.json) */
+  music: z.string().optional(),
   /** the window frame drawn over the customers: assets/<image>.png, its top left corner in stage px */
   windowFront: z.object({ image: z.string(), x: z.number(), y: z.number() }),
   /** walkable area */
@@ -128,16 +137,26 @@ export const LevelSchema = z.object({
     latePenalty: z.number().nonnegative(),
     startingWallet: z.number().nonnegative(),
   }),
-  /** the sous-chef in the back room (once the shop item his station unlocks is bought) */
-  sous: z
-    .object({
-      /** coins for every order he takes */
-      price: z.number().nonnegative(),
-      /** seconds before the first dish */
-      startSec: z.number().nonnegative(),
-      /** seconds per dish */
-      secPerDish: z.number().positive(),
-    })
+  /**
+   * The helpers of the back room (subagents), by the shop item that hires each.
+   * cook: the master (general-purpose) cooks a whole order · find: the scout (Explore) looks up
+   * "the same as last time" · plan: the planner (Plan) works out the recipe of a dish off the menu.
+   */
+  helpers: z
+    .record(
+      z.string(),
+      z.object({
+        role: z.enum(['cook', 'find', 'plan']),
+        /** as he is called in the game: «Мастер», «Разведчик», «Планировщик» */
+        name: z.string(),
+        /** coins for every order he takes */
+        price: z.number().nonnegative(),
+        /** seconds before anything comes out */
+        startSec: z.number().nonnegative(),
+        /** cook: seconds per dish */
+        secPerDish: z.number().positive().optional(),
+      }),
+    )
     .optional(),
   stations: z.array(StationSchema),
   recipes: z.record(
@@ -157,6 +176,8 @@ export const LevelSchema = z.object({
       cardSec: z.number().positive().optional(),
       /** the chopped product is cooked in a pot before it is served */
       cook: z.boolean().optional(),
+      /** not on the menu: made only while its recipe (read in the archive, or the planner's) lies on the table */
+      hidden: z.boolean().optional(),
       chopSec: z.number().positive().optional(),
       cookSec: z.number().positive().optional(),
     }),
@@ -178,12 +199,19 @@ export const LevelSchema = z.object({
     z.object({
       /** tool id: also the icon in assets/ui/<id>.svg and the entry in the upgrade slot's `tools` */
       id: z.string(),
-      /** revelation card shown after buying: content/cards/<card>.md */
-      card: z.string(),
+      /**
+       * tool: a Claude feature (broom = /clear, the helpers...) · kitchen: a boost or an automation of
+       * the kitchen (content/upgrades.json) · look: a colour or a hat for the chef (content/looks.json)
+       */
+      kind: z.enum(['tool', 'kitchen', 'look']).default('tool'),
+      /** revelation card shown after buying: content/cards/<card>.md (every tool has one) */
+      card: z.string().optional(),
       price: z.number().nonnegative(),
       title: z.string(),
       /** the Claude Code command it stands for, e.g. "/clear" */
-      command: z.string(),
+      command: z.string().optional(),
+      /** sold from the end of this shift of the level on (default: the first) */
+      afterShift: z.number().int().positive().optional(),
       blurb: z.string(),
     }),
   ),
@@ -209,6 +237,50 @@ export const MapSchema = z.object({
     }),
   ),
 });
+
+/** What a kitchen purchase does, by shop item id (content/upgrades.json). */
+export const UpgradesSchema = z.record(
+  z.string(),
+  z
+    .object({
+      speedMul: z.number().positive(),
+      chopMul: z.number().positive(),
+      cookMul: z.number().positive(),
+      washMul: z.number().positive(),
+      extraPlates: z.number().int().nonnegative(),
+      autoWash: z.boolean(),
+      autoNote: z.boolean(),
+    })
+    .partial(),
+);
+
+const Hex = z.string().regex(/^#[0-9a-f]{6}$/);
+/** The chef's colours and hats (content/looks.json). */
+export const LooksSchema = z.object({
+  bodyPalette: z.array(Hex).min(1),
+  colors: z.array(z.object({ id: z.string(), name: z.string(), free: z.boolean().optional(), swatch: Hex, map: z.record(Hex, Hex).optional() })).min(1),
+  hats: z.array(z.object({ id: z.string(), name: z.string(), free: z.boolean().optional() })).min(1),
+});
+
+/** The tunes (content/audio/music.json): steps of an eighth note per channel, see src/audio/score.ts. */
+export const MusicSchema = z.record(
+  z.string(),
+  z.object({
+    bpm: z.number().positive(),
+    channels: z.array(z.object({ wave: z.enum(['square', 'triangle', 'sine', 'sawtooth', 'drums']), gain: z.number().min(0).max(1), notes: z.string() })).min(1),
+  }),
+);
+
+/** The sound effects (content/audio/sfx.json): a few notes or noise bursts each. */
+export const SfxSchema = z.record(
+  z.string(),
+  z.object({
+    wave: z.enum(['square', 'triangle', 'sine', 'sawtooth', 'noise']),
+    gain: z.number().min(0).max(1),
+    decay: z.boolean().optional(),
+    notes: z.array(z.object({ f: z.number().positive(), to: z.number().positive().optional(), dur: z.number().positive() })).min(1),
+  }),
+);
 
 export type LevelMap = z.infer<typeof MapSchema>;
 export type Level = z.infer<typeof LevelSchema>;
