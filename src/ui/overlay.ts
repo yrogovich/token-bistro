@@ -350,7 +350,6 @@ class Overlay {
         <div class="start-logo">TOKEN BISTRO</div>
         <div class="start-sub">Язык · Język · Language</div>
         <div class="start-langs"></div>
-        <div class="start-note">Неофициальная игра, не связана с Anthropic · Gra nieoficjalna · Unofficial, not affiliated with Anthropic</div>
       </div>
     `;
     const row = screen.querySelector('.start-langs')!;

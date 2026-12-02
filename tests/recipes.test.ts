@@ -16,8 +16,8 @@ describe('recipe strip', () => {
     expect(row({ chop: 'sausage', base: 'bread' })).toBe('sausage arrow knife plus bread arrow plate');
   });
 
-  it('a bigger dish: everything that is chopped joined by plus, then the knife, then the base', () => {
-    expect(row({ chop: 'tomato', extra: ['cucumber'] })).toBe('tomato plus cucumber arrow knife arrow plate');
-    expect(row({ chop: 'sausage', base: 'bread', extra: ['tomato'] })).toBe('sausage plus tomato arrow knife plus bread arrow plate');
+  it('a bigger dish: the smaller dish on its plate first, then each extra chopped on top', () => {
+    expect(row({ chop: 'tomato', extra: ['cucumber'] })).toBe('tomato arrow knife arrow plate plus cucumber arrow knife');
+    expect(row({ chop: 'sausage', base: 'bread', extra: ['tomato'] })).toBe('sausage arrow knife plus bread arrow plate plus tomato arrow knife');
   });
 });

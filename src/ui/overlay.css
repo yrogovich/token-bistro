@@ -813,13 +813,6 @@
   outline: none;
 }
 
-.start-note {
-  font-size: 13px;
-  color: var(--sand);
-  max-width: 620px;
-  text-align: center;
-}
-
 .wardrobe {
   width: 860px;
   box-sizing: border-box;
